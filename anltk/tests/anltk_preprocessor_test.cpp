@@ -699,6 +699,15 @@ TEST_CASE("Split On")
 	}
 }
 
+TEST_CASE("Teh normalization looks past marks")
+{
+	CHECK(anltk::normalize_to_teh("هِيَ") == "هِيَ");
+	CHECK(anltk::normalize_to_teh("هـي") == "هـي");
+	CHECK(anltk::normalize_to_teh("هٰذا") == "هٰذا");
+	CHECK(anltk::normalize_to_teh("الشفاه") == "الشفاة");
+	CHECK(anltk::normalize_to_teh("مشرقهً تهيم") == "مشرقةً تهيم");
+}
+
 TEST_CASE("Only Unicode White_Space counts as a space")
 {
 	using V = std::vector<std::string>;

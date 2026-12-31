@@ -120,6 +120,25 @@ string_t normalize_hamzat(string_view_t input)
 	return result;
 }
 
+namespace
+{
+
+// Marks and tatweel do not end a word, so they are skipped when looking for the next letter.
+bool is_followed_by_letter(string_view_t::const_iterator it, string_view_t::const_iterator end)
+{
+	while (it != end)
+	{
+		const char_t c = utf8::next(it, end);
+		if (!is_tashkeel(c) && !is_small(c) && c != TATWEEL)
+		{
+			return is_arabic_alpha(c);
+		}
+	}
+	return false;
+}
+
+} // namespace
+
 std::string normalize_to_teh(string_view_t input)
 {
 	string_t result;
@@ -130,19 +149,9 @@ std::string normalize_to_teh(string_view_t input)
 	while (start < end)
 	{
 		char_t next = utf8::next(start, end);
-		if (next == HEH)
+		if (next == HEH && !is_followed_by_letter(start, end))
 		{
-			if (start == end)
-			{
-				utf8::append(TEH_MARBOOTA, result);
-				continue;
-			}
-			char_t peek = utf8::peek_next(start, end);
-			if (!is_arabic_alpha(peek))
-			{
-				utf8::append(TEH_MARBOOTA, result);
-				continue;
-			}
+			next = TEH_MARBOOTA;
 		}
 
 		utf8::append(next, result);
