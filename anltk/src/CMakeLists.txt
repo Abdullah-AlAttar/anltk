@@ -6,8 +6,9 @@ set(
 	ANLTK_SOURCES
 	char_maps.cpp
 	transliteratation.cpp
-	tafqeet.cpp
 	tafqit.cpp
+	tafqit/grammar.cpp
+	tafqit/lexicon.cpp
 	utils.cpp
 	preprocessing.cpp
 	tokenization.cpp

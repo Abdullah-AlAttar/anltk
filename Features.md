@@ -6,6 +6,26 @@ anltk.tafqit(1934)
 # 'ألف وتسعمائة وأربعة وثلاثون'
 anltk.tafqit(1934, anltk.TafqitOptions(is_feminine=True))
 # 'ألف وتسعمائة وأربع وثلاثون'
+anltk.tafqit(-5)
+# 'سالب خمسة'
+
+# Case: nominative by default, or is_accusative / is_genitive
+anltk.tafqit(21, anltk.TafqitOptions(is_accusative=True))
+# 'واحدًا وعشرين'
+
+# A counted noun: singular, dual, plural, accusative singular
+anltk.tafqit(2000, anltk.TafqitOptions(subjects=['كتاب', 'كتابان', 'كتب', 'كتابًا']))
+# 'ألفا كتاب'
+
+# Ordinals
+anltk.tafqit(121, anltk.TafqitOptions(is_ordinal=True))
+# 'الحادي والعشرون بعد المائة'
+
+# Decimals: a str or decimal.Decimal, never a float
+anltk.tafqit('3.14')
+# 'ثلاثة وأربعة عشر من مائة'
+anltk.tafqit('3.14', anltk.TafqitOptions(use_point=True))
+# 'ثلاثة فاصلة أربعة عشر'
 ```
 
 ## Transliteration. converting between Characters Mapping

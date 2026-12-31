@@ -1,4 +1,5 @@
-from typing import Callable, Dict, List, Tuple
+from decimal import Decimal
+from typing import Callable, Dict, List, Tuple, Union
 from . import anltk_pybind
 
 from .anltk_pybind import AR2BW, BW2AR, AR2SBW, SBW2AR
@@ -16,7 +17,10 @@ class TafqitOptions:
                  has_followup_text: bool = False,
                  is_accusative: bool = False,
                  subjects: List[str] = [],
-                 use_legal_form: bool = False) -> None:
+                 use_legal_form: bool = False,
+                 is_genitive: bool = False,
+                 is_ordinal: bool = False,
+                 use_point: bool = False) -> None:
 
         self.is_feminine = is_feminine
         self.use_comma = use_comma
@@ -27,10 +31,24 @@ class TafqitOptions:
         self.is_accusative = is_accusative
         self.subjects = subjects
         self.use_legal_form = use_legal_form
+        self.is_genitive = is_genitive
+        self.is_ordinal = is_ordinal
+        self.use_point = use_point
 
 
-def tafqit(num: int, opts: TafqitOptions = TafqitOptions()) -> str:
-    """Converts a number into Arabic spoken form
+def tafqit(num: Union[int, str, Decimal], opts: TafqitOptions = TafqitOptions()) -> str:
+    """Writes a number in Arabic words.
+
+    Args:
+        num: an int, or a decimal number as a str or decimal.Decimal, such as "-3.14".
+            A str takes ASCII or Arabic-Indic digits and at most 9 digits after the point.
+        opts: see below.
+
+    Raises:
+        TypeError: num is a float, which cannot hold most decimal numbers exactly.
+        ValueError: num is out of range or not a number, or the options contradict it.
+
+    Options:
     * {is_feminine}     : "on": Generate string for a Feminine subject (أرقام بصيغة المؤنث).
     *                        The default is the Masculine form.
     * {use_miah}         : "on": Use Mi'ah for Hundreds (مئة بدل مائة). Default is Ma'ah "مائة".
@@ -40,8 +58,8 @@ def tafqit(num: int, opts: TafqitOptions = TafqitOptions()) -> str:
     * {use_billion}     : "on": Use Billions (بليون) instead of Miliard (مليار).
     * {has_followup_text} : "on": Indicates that there will be text to follow the resulting text.
     *                  This permits proper subject name to be added after the resulting text.
-    * {is_accusative}           : "on": Text is produced in Accusative/Genitive (جر/نصب) case.
-    *                  The default is the Nominative cse (رفع).
+    * {is_accusative}    : "on": Accusative case (نصب), with the tanween alif.
+    * {is_genitive}      : "on": Genitive case (جر). The default is nominative (رفع).
     *
     * {subjects}       : An optional array holding the Subject Name to be counted in 4 forms as follows:
     *                  [0] = Deafult Name Singular      (e.g. "كتاب/تفاحة/دينار").
@@ -50,8 +68,17 @@ def tafqit(num: int, opts: TafqitOptions = TafqitOptions()) -> str:
     *                  [3] = Name Singular with Tanween (e.g. "كتابًا/تفاحةً/دينارًا").
     *                  The subject name will be added to the resulting string in acordance
     *                  with the number grammar rules.
-    * {use_legal_form}        : "on" Uses the lagal form of output text.
+    * {is_ordinal}       : "on": Ordinal numbers (الثالث).
+    * {use_point}        : "on": Read decimals with فاصلة instead of as a fraction.
+    * {use_legal_form}   : No effect. The legal wording is now the default.
     """
+    if isinstance(num, Decimal):
+        num = format(num, "f")
+    elif isinstance(num, float):
+        raise TypeError("tafqit does not take a float; pass a str or a decimal.Decimal")
+    elif isinstance(num, int) and not -2**63 <= num < 2**63:
+        raise ValueError("tafqit: number out of range")
+
     opts_ = anltk_pybind.TafqitOptionsType()
     opts_.is_feminine = opts.is_feminine
     opts_.use_comma = opts.use_comma
@@ -62,6 +89,9 @@ def tafqit(num: int, opts: TafqitOptions = TafqitOptions()) -> str:
     opts_.is_accusative = opts.is_accusative
     opts_.subjects = opts.subjects
     opts_.use_legal_form = opts.use_legal_form
+    opts_.is_genitive = opts.is_genitive
+    opts_.is_ordinal = opts.is_ordinal
+    opts_.use_point = opts.use_point
     return anltk_pybind.tafqit(num, opts_)
 
 

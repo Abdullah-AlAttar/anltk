@@ -154,7 +154,7 @@ TEST_CASE("Testing new parameters") {
 
   SUBCASE("Billions & AG ") {
     opts.use_billion = true;
-    opts.is_accusative = true;
+    opts.is_genitive = true;
     opts.has_followup_text = true;
 
     CHECK(anltk::tafqit(2000, opts) == "ألفي"s);
@@ -223,11 +223,16 @@ TEST_CASE("Testing new parameters") {
     CHECK(anltk::tafqit(350, opts) == "ثلاثمائة وخمسون ليرةً"s);
   }
   SUBCASE("Legal") {
-    opts.use_legal_form = true;
-    CHECK(anltk::tafqit(101000, opts) == "مائة ألف وألف"s);
-    CHECK(anltk::tafqit(102010, opts) == "مائة ألف وألفان وعشرة"s);
-    opts.use_legal_form = false;
-    CHECK(anltk::tafqit(101000, opts) == "مائة وألف"s);
-    CHECK(anltk::tafqit(102010, opts) == "مائة وألفان وعشرة"s);
+    // The legal wording is the default, so the option changes nothing.
+    for (bool legal : {true, false}) {
+      opts.use_legal_form = legal;
+      CHECK(anltk::tafqit(101000, opts) == "مائة ألف وألف"s);
+      CHECK(anltk::tafqit(102010, opts) == "مائة ألف وألفان وعشرة"s);
+    }
+  }
+  SUBCASE("Negative, decimal and errors") {
+    CHECK(anltk::tafqit(-5) == "سالب خمسة"s);
+    CHECK(anltk::tafqit("-3.14") == "سالب ثلاثة وأربعة عشر من مائة"s);
+    CHECK_THROWS_AS((void)anltk::tafqit("\xD8"), std::invalid_argument);
   }
 }

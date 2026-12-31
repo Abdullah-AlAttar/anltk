@@ -19,11 +19,6 @@ PYBIND11_MODULE(anltk_pybind, m) {
 
   {
     // clang-format off
-        m.def("tafqeet", &anltk::tafqeet,
-              py::arg("num"),
-              py::arg("is_ordinal") = false,
-              py::arg("is_feminine") = false);
-
 		py::class_<anltk::TafqitOptions>(m, "TafqitOptionsType")
             .def(py::init<>())
             .def_readwrite("is_feminine",&anltk::TafqitOptions::is_feminine)
@@ -35,8 +30,16 @@ PYBIND11_MODULE(anltk_pybind, m) {
             .def_readwrite("is_accusative",&anltk::TafqitOptions::is_accusative)
             .def_readwrite("subjects",&anltk::TafqitOptions::subjects)
             .def_readwrite("use_legal_form",&anltk::TafqitOptions::use_legal_form)
+            .def_readwrite("is_genitive",&anltk::TafqitOptions::is_genitive)
+            .def_readwrite("is_ordinal",&anltk::TafqitOptions::is_ordinal)
+            .def_readwrite("use_point",&anltk::TafqitOptions::use_point)
             ;
-        m.def("tafqit", &anltk::tafqit,
+        m.def("tafqit",
+              py::overload_cast<long long, anltk::TafqitOptions>(&anltk::tafqit),
+              py::arg("number"),
+              py::arg("opts"));
+        m.def("tafqit",
+              py::overload_cast<anltk::string_view_t, anltk::TafqitOptions>(&anltk::tafqit),
               py::arg("number"),
               py::arg("opts"));
 			  

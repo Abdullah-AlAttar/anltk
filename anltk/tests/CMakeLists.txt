@@ -13,7 +13,6 @@ set(
 	anltk_char_names_test
 	anltk_jumla_test
 	anltk_preprocessor_test
-	anltk_tafqeet_test
 	anltk_tafqit_test
 	anltk_tokenizer_test
 	anltk_transliterator_test

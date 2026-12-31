@@ -24,32 +24,38 @@ enum class CharMapping { AR2BW, BW2AR, AR2SBW, SBW2AR };
 NO_DISCARD
 std::string transliterate(string_view_t input, CharMapping mapping);
 
-/**
- * @brief Converest given number to spoken arabic form. \n
- * @param input number, can be negative or positive
- * @param is_ordinal bool. default: false, Cardinal vs Ordinal form, eg : واحد vs الأول
- * @param is_feminine bool. default : false, Generate string for a Feminine subject (أرقام بصيغة
- * @return std::string
- * */
-NO_DISCARD
-// [[deprecated("Replaced by tafqit, will be removed soon")]]
-std::string tafqeet(long long number, bool is_ordinal = false,
-                    bool is_feminine = false);
-
 struct TafqitOptions {
-  bool is_feminine = false;
-  bool use_comma = false;
-  bool split_hundred = false;
-  bool use_miah = false;
-  bool use_billion = false;
-  bool has_followup_text = false;
-  bool is_accusative = false;
+  bool is_feminine = false;    // the counted thing is feminine
+  bool use_comma = false;      // ، between the groups of three digits
+  bool split_hundred = false;  // ثلاث مائة instead of ثلاثمائة
+  bool use_miah = false;       // مئة instead of مائة
+  bool use_billion = false;    // بليون instead of مليار
+  bool has_followup_text =
+      false;  // the caller appends text, so the last word is in construct
+  bool is_accusative = false;  // nasb: ين endings and the tanween alif
+  // The counted noun: singular, dual, plural and accusative singular, e.g. كتاب, كتابان, كتب, كتابًا.
   std::vector<std::string> subjects = {};
-  bool use_legal_form = false;
+  bool use_legal_form = false;  // no effect: the legal wording is the default
+  bool is_genitive = false;     // jarr: ين endings
+  bool is_ordinal = false;      // الثالث instead of ثلاثة
+  bool use_point = false;  // read decimals with فاصلة instead of as a fraction
 };
-// Ported from https://github.com/MohsenAlyafei/tafqit, check it for full documentation.
+
+/**
+ * @brief Writes a number in Arabic words (tafqit).
+ * @throws std::invalid_argument for a negative ordinal, an ordinal with a noun, or both
+ * is_accusative and is_genitive.
+ */
 NO_DISCARD
 std::string tafqit(long long number, TafqitOptions opts = {});
+
+/**
+ * @brief Writes a decimal number such as "-3.14" in Arabic words. Takes ASCII or Arabic-Indic
+ * digits, '.' or '٫', and at most 9 digits after it.
+ * @throws std::invalid_argument for other text, or a fraction with is_ordinal or subjects.
+ */
+NO_DISCARD
+std::string tafqit(string_view_t decimal, TafqitOptions opts = {});
 /**
  * @brief Removes all tashkeel from the given arabic text,
  * the tashkeel list is { TANWEEN_FATHA, TANWEEN_DAMMA, TANWEEN_KASRA, FATHA, DAMMA, KASRA, SHADDA,
