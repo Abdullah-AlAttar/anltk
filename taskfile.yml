@@ -38,7 +38,7 @@ tasks:
       STAGE: '{{.ROOT_DIR}}/build-install/stage'
     cmds:
     - rm -rf build-install
-    # The prefix is set at configure time because utf8proc's .pc file records it then.
+    # The prefix is set at configure time because the .pc files record it then.
     - cmake -S . -B build-install -G Ninja -DANLTK_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX="{{.STAGE}}"
     - cmake --build build-install
     - cmake --install build-install
@@ -51,6 +51,14 @@ tasks:
     - cmake -S anltk/tests/subproject -B build-install/subproject -G Ninja
     - cmake --build build-install/subproject
     - ctest --test-dir build-install/subproject --output-on-failure
+    # pkg-config must also work with a two-level library folder, as on Debian.
+    - >-
+      cmake -S . -B build-install/multiarch -G Ninja -DANLTK_BUILD_TESTS=OFF
+      -DCMAKE_INSTALL_PREFIX="{{.STAGE}}-multiarch" -DCMAKE_INSTALL_LIBDIR=lib/x86_64-linux-gnu
+    - cmake --build build-install/multiarch
+    - cmake --install build-install/multiarch
+    - PKG_CONFIG_PATH="{{.STAGE}}-multiarch/lib/x86_64-linux-gnu/pkgconfig" sh -c 'g++ -std=c++17 anltk/tests/consumer/main.cpp $(pkg-config --cflags --libs anltk) -o build-install/pc-consumer-multiarch'
+    - build-install/pc-consumer-multiarch
 
   # Python-related tasks
 
