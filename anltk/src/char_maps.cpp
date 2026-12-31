@@ -1,8 +1,8 @@
 
 #include "anltk/char_maps.h"
+
 #include <map>
-namespace anltk
-{
+namespace anltk {
 // clang-format off
 const std::map<char_t, char_t> arabic_to_buckwalter_= 
 {
@@ -317,4 +317,4 @@ std::string char_name(char_t c)
 	return name == chars_names_.end() ? "<unk>" : name->second;
 }
 // clang-format on
-} // namespace anltk
+}  // namespace anltk

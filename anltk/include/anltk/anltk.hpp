@@ -1,25 +1,19 @@
 #ifndef ANLTK_HPP
 #define ANLTK_HPP
 
-#include "anltk/anltk_typedefs.h"
-#include "anltk/char_maps.h"
 #include <functional>
 #include <list>
 #include <map>
 #include <random>
 #include <vector>
-namespace anltk
-{
+
+#include "anltk/anltk_typedefs.h"
+#include "anltk/char_maps.h"
+namespace anltk {
 
 #define NO_DISCARD [[nodiscard]]
 
-enum class CharMapping
-{
-	AR2BW,
-	BW2AR,
-	AR2SBW,
-	SBW2AR
-};
+enum class CharMapping { AR2BW, BW2AR, AR2SBW, SBW2AR };
 
 /**
  * @brief Convert given input into the pre-specified Mapping using the given Transliterator
@@ -39,19 +33,19 @@ std::string transliterate(string_view_t input, CharMapping mapping);
  * */
 NO_DISCARD
 // [[deprecated("Replaced by tafqit, will be removed soon")]]
-std::string tafqeet(long long number, bool is_ordinal = false, bool is_feminine = false);
+std::string tafqeet(long long number, bool is_ordinal = false,
+                    bool is_feminine = false);
 
-struct TafqitOptions
-{
-	bool is_feminine                  = false;
-	bool use_comma                    = false;
-	bool split_hundred                = false;
-	bool use_miah                     = false;
-	bool use_billion                  = false;
-	bool has_followup_text            = false;
-	bool is_accusative                = false;
-	std::vector<std::string> subjects = {};
-	bool use_legal_form               = false;
+struct TafqitOptions {
+  bool is_feminine = false;
+  bool use_comma = false;
+  bool split_hundred = false;
+  bool use_miah = false;
+  bool use_billion = false;
+  bool has_followup_text = false;
+  bool is_accusative = false;
+  std::vector<std::string> subjects = {};
+  bool use_legal_form = false;
 };
 // Ported from https://github.com/MohsenAlyafei/tafqit, check it for full documentation.
 NO_DISCARD
@@ -86,7 +80,8 @@ std::string remove_non_alpha(string_view_t input, string_view_t stop_list);
  * a single character
  */
 NO_DISCARD
-std::string remove_non_alpha_and_tashkeel(string_view_t input, string_view_t stop_list);
+std::string remove_non_alpha_and_tashkeel(string_view_t input,
+                                          string_view_t stop_list);
 
 /**
  * @brief Removes non alphapet 28 characters from the given arabic text plus 9 digits(both Indic and
@@ -96,7 +91,8 @@ std::string remove_non_alpha_and_tashkeel(string_view_t input, string_view_t sto
  * a single character
  */
 NO_DISCARD
-std::string remove_non_alphanumeric(string_view_t input, string_view_t stop_list);
+std::string remove_non_alphanumeric(string_view_t input,
+                                    string_view_t stop_list);
 /**
  * @brief Removes non alphapet 28 characters from the given arabic text plus 9 digits(both Indic and
  * English) plus tashkeel list is { TANWEEN_FATHA, TANWEEN_DAMMA, TANWEEN_KASRA, FATHA, DAMMA,
@@ -106,7 +102,8 @@ std::string remove_non_alphanumeric(string_view_t input, string_view_t stop_list
  * a single character
  */
 NO_DISCARD
-std::string remove_non_alphanumeric_and_tashkeel(string_view_t input, string_view_t stop_list);
+std::string remove_non_alphanumeric_and_tashkeel(string_view_t input,
+                                                 string_view_t stop_list);
 /**
  * @brief Removes Kasheesa AKA Tatweel ‬
  */
@@ -153,7 +150,8 @@ std::string remove_if(string_view_t input, string_view_t stop_list,
  * @brief Removes The second character, if it matches the condition
  */
 NO_DISCARD
-std::string fold_if(string_view_t input, const std::function<bool(char_t, char_t)>& func);
+std::string fold_if(string_view_t input,
+                    const std::function<bool(char_t, char_t)>& func);
 /**
  *
  * @brief Removes consecutive whitespaces, and converts all white-spaces to space ' '
@@ -182,7 +180,8 @@ std::string replace_str(string_view_t input,
  * @brief Replace a character if it matches a condition
  */
 NO_DISCARD
-std::string replace_if(string_view_t input, const std::function<bool(char_t)>& func,
+std::string replace_if(string_view_t input,
+                       const std::function<bool(char_t)>& func,
                        char_t replacement);
 
 bool is_tashkeel(char_t c);
@@ -215,8 +214,8 @@ vector_t<std::string> tokenize_words(string_view_t input);
  * matches nothing.
  */
 NO_DISCARD
-std::vector<std::pair<int, std::string>>
-tokenize_if(string_view_t input, const std::vector<std::function<bool(char_t)>>& funcs);
+std::vector<std::pair<int, std::string>> tokenize_if(
+    string_view_t input, const std::vector<std::function<bool(char_t)>>& funcs);
 
 /**
  *
@@ -235,156 +234,146 @@ std::string char_name(char_t c);
 
 #ifndef BUILDING_PYBIND11
 
-enum class NormalizeMode
-{
-	NFD,
-	NFC,
-	NFKD,
-	NFKC
-};
+enum class NormalizeMode { NFD, NFC, NFKD, NFKC };
 
 std::string normalize_unicode(const std::string& input, NormalizeMode mode);
 
 #endif
 
-class NoiseGenerator
-{
-public:
-	NoiseGenerator();
-	std::string swap_adjacent_chars(string_view_t input, size_t n = 1);
-	std::string insert_random_chars(string_view_t input, size_t n = 1);
-	std::string remove_random_chars(string_view_t input, size_t n = 1);
-	std::string replace_random_chars(string_view_t input, size_t n = 1);
-	std::string join_random_words(string_view_t input, size_t n = 1);
-	std::string swap_random_words(string_view_t input, size_t n = 1);
-	void set_seed(int seed);
+class NoiseGenerator {
+ public:
+  NoiseGenerator();
+  std::string swap_adjacent_chars(string_view_t input, size_t n = 1);
+  std::string insert_random_chars(string_view_t input, size_t n = 1);
+  std::string remove_random_chars(string_view_t input, size_t n = 1);
+  std::string replace_random_chars(string_view_t input, size_t n = 1);
+  std::string join_random_words(string_view_t input, size_t n = 1);
+  std::string swap_random_words(string_view_t input, size_t n = 1);
+  void set_seed(int seed);
 
-private:
-	std::random_device rd;
-	std::mt19937 gen;
+ private:
+  std::random_device rd;
+  std::mt19937 gen;
 };
 
 class Harf;
 class Kalima;
 class Jumla;
 
-class Harf
-{
-	anltk::char_t m_c;
-	Kalima* m_kalima = nullptr;
-	Harf* m_prev     = nullptr;
-	Harf* m_next     = nullptr;
+class Harf {
+  anltk::char_t m_c;
+  Kalima* m_kalima = nullptr;
+  Harf* m_prev = nullptr;
+  Harf* m_next = nullptr;
 
-public:
-	explicit Harf(char32_t c);
+ public:
+  explicit Harf(char32_t c);
 
-	static Harf create(char_t c);
+  static Harf create(char_t c);
 
-	anltk::char_t c();
+  anltk::char_t c();
 
-	friend std::ostream& operator<<(std::ostream& os, const Harf& h);
+  friend std::ostream& operator<<(std::ostream& os, const Harf& h);
 
-	std::string to_string() const;
+  std::string to_string() const;
 
-	Harf* next();
+  Harf* next();
 
-	Harf* prev();
+  Harf* prev();
 
-	Harf* next() const;
+  Harf* next() const;
 
-	Harf* prev() const;
+  Harf* prev() const;
 
-	void set_next(Harf* next);
+  void set_next(Harf* next);
 
-	void set_prev(Harf* prev);
+  void set_prev(Harf* prev);
 
-	Kalima* kalima();
+  Kalima* kalima();
 
-	void set_kalima(Kalima* kalima);
+  void set_kalima(Kalima* kalima);
 
-	bool operator==(std::string_view str) const noexcept;
+  bool operator==(std::string_view str) const noexcept;
 
-	bool operator==(anltk::char_t c) const noexcept;
+  bool operator==(anltk::char_t c) const noexcept;
 };
 
-class Kalima
-{
-public:
-	using container_t      = std::list<Harf>;
-	using iterator_t       = typename container_t::iterator;
-	using const_iterator_t = typename container_t::const_iterator;
+class Kalima {
+ public:
+  using container_t = std::list<Harf>;
+  using iterator_t = typename container_t::iterator;
+  using const_iterator_t = typename container_t::const_iterator;
 
-private:
-	container_t m_huroof;
-	Kalima* m_next = nullptr;
-	Kalima* m_prev = nullptr;
-	std::string m_text;
+ private:
+  container_t m_huroof;
+  Kalima* m_next = nullptr;
+  Kalima* m_prev = nullptr;
+  std::string m_text;
 
-public:
-	explicit Kalima(anltk::string_view_t text);
+ public:
+  explicit Kalima(anltk::string_view_t text);
 
-	iterator_t begin();
+  iterator_t begin();
 
-	iterator_t end();
+  iterator_t end();
 
-	const_iterator_t begin() const;
+  const_iterator_t begin() const;
 
-	const_iterator_t end() const;
+  const_iterator_t end() const;
 
-	Harf* first();
+  Harf* first();
 
-	Harf* last();
+  Harf* last();
 
-	Kalima* next();
+  Kalima* next();
 
-	Kalima* prev();
+  Kalima* prev();
 
-	void set_next(Kalima* next);
+  void set_next(Kalima* next);
 
-	void set_prev(Kalima* prev);
+  void set_prev(Kalima* prev);
 
-	std::string to_string() const;
+  std::string to_string() const;
 
-	size_t size() const;
+  size_t size() const;
 
-	bool operator==(std::string_view str) const noexcept;
+  bool operator==(std::string_view str) const noexcept;
 
-	friend std::ostream& operator<<(std::ostream& os, const Kalima& kalima);
+  friend std::ostream& operator<<(std::ostream& os, const Kalima& kalima);
 };
 
-class Jumla
-{
-public:
-	using container_t      = std::list<Kalima>;
-	using iterator_t       = typename container_t::iterator;
-	using const_iterator_t = typename container_t::const_iterator;
+class Jumla {
+ public:
+  using container_t = std::list<Kalima>;
+  using iterator_t = typename container_t::iterator;
+  using const_iterator_t = typename container_t::const_iterator;
 
-private:
-	container_t m_kalimat;
-	std::string m_text;
+ private:
+  container_t m_kalimat;
+  std::string m_text;
 
-public:
-	explicit Jumla(anltk::string_view_t text);
+ public:
+  explicit Jumla(anltk::string_view_t text);
 
-	Kalima* first();
+  Kalima* first();
 
-	Kalima* last();
+  Kalima* last();
 
-	iterator_t begin();
+  iterator_t begin();
 
-	iterator_t end();
+  iterator_t end();
 
-	const_iterator_t begin() const;
+  const_iterator_t begin() const;
 
-	const_iterator_t end() const;
+  const_iterator_t end() const;
 
-	size_t size() const;
+  size_t size() const;
 
-	std::string to_string() const;
+  std::string to_string() const;
 
-	bool operator==(std::string_view str) const noexcept;
+  bool operator==(std::string_view str) const noexcept;
 
-	friend std::ostream& operator<<(std::ostream& os, const Jumla& jumla);
+  friend std::ostream& operator<<(std::ostream& os, const Jumla& jumla);
 };
 
 std::u32string to_32string(string_view_t input);
@@ -470,6 +459,6 @@ LIFT_DECL(SMALL_ALEF)
 LIFT_DECL(SMALL_WAW)
 LIFT_DECL(SMALL_YEH)
 
-} // namespace anltk
+}  // namespace anltk
 
 #endif

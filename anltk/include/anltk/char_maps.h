@@ -1,11 +1,11 @@
 #ifndef CHAR_MAPS_H
 #define CHAR_MAPS_H
 
-#include "anltk/anltk_typedefs.h"
 #include <array>
 #include <map>
-namespace anltk
-{
+
+#include "anltk/anltk_typedefs.h"
+namespace anltk {
 // clang-format off
 // alphapet
 constexpr char_t HAMZA            = U'\u0621'; // ء	 \u0621

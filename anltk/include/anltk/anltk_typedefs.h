@@ -3,13 +3,12 @@
 #include <string>
 #include <string_view>
 #include <vector>
-namespace anltk
-{
-using string_t      = std::string;
+namespace anltk {
+using string_t = std::string;
 using string_view_t = std::string_view;
-using char_t        = char32_t;
+using char_t = char32_t;
 template <typename T>
 using vector_t = std::vector<T>;
 
-} // namespace anltk
+}  // namespace anltk
 #endif

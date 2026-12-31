@@ -1,16 +1,14 @@
-#include <anltk/anltk.hpp>
-#include <iostream>
 #include <utf8.h>
 
-int main(int argc, char const* argv[])
-{
+#include <anltk/anltk.hpp>
+#include <iostream>
 
-	std::string input;
-	std::cin >> input;
-	if (utf8::is_valid(input))
-	{
-		anltk::split(input);
-	}
+int main(int argc, char const* argv[]) {
+  std::string input;
+  std::cin >> input;
+  if (utf8::is_valid(input)) {
+    anltk::split(input);
+  }
 
-	return 0;
+  return 0;
 }
