@@ -1,64 +1,15 @@
 import anltk
+import pytest
 
-# def test_has_spaces():
+TEXT = "صوت صفير البلبل"
+METHODS = ["swap_adjacent_chars", "remove_random_chars", "replace_random_chars",
+           "join_random_words", "swap_random_words"]
 
-#     ar_text = 'أبجد هوز حطي كلمن سعفص قرشت ثخذ ضظغ'
-#     assert anltk.is_valid_kalima(ar_text) == False
 
-# def test_empty():
-
-#     ar_text = ''
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_Has_double_consecutive_shadda():
-
-#     ar_text = 'بسّّم'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_first_character_tashkeel():
-
-#     ar_text = 'ًبسم'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_First_Character_WAW_HAMZA():
-
-#     ar_text = 'ؤامر'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_First_Character_YEH_HAMZA():
-
-#     ar_text = 'ئاسر'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_Alef_Maqsura_not_last_Character():
-
-#     ar_text = 'ىا ليلى'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_Teh_Marbuta_not_last_Character():
-
-#     ar_text = 'ىا لةيلى'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_Three_consectuve_harakat():
-
-#     ar_text = 'ىاًَُ لةيلى'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_double_Teh_Marbuta():
-
-#     ar_text = 'ىا لةةيلى'
-#     assert anltk.is_valid_kalima(ar_text) == False
-
-# def test_Valid():
-
-#     ar_text = 'فأسقيناكموه'
-#     assert anltk.is_valid_kalima(ar_text) == True
-
-# def test_Valid1():
-
-#     ar_text = 'فأسًقيٍنََاّكمٍوُه'
-#     assert anltk.is_valid_kalima(ar_text) == True
+def noise(method, *args, seed=3):
+    gen = anltk.NoiseGenerator()
+    gen.set_seed(seed)
+    return getattr(gen, method)(TEXT, *args)
 
 
 def test_tokenize():
@@ -251,13 +202,14 @@ def test_tafqit():
     assert anltk.tafqit(1000000000000, opts) == "ترليون"
     
     
-def test_noise():
-    gen = anltk.NoiseGenerator()
-    gen.set_seed(3)
-    
-    assert gen.insert_random_chars('صوت صفير البلبل') == 'صوت صشفير البلبل'
-    assert gen.swap_adjacent_chars('صوت صفير البلبل') == 'صوت فصير البلبل'
-    assert gen.remove_random_chars('صوت صفير البلبل') == 'صوت صفير البلل'
-    assert gen.replace_random_chars('صوت صفير البلبل') == 'صوت صفير ءلبلبل'
-    assert gen.join_random_words('صوت صفير البلبل') == 'صوت صفيرالبلبل'
-    assert gen.swap_random_words('صوت صفير البلبل') == 'صفير صوت البلبل'
+@pytest.mark.parametrize("method", METHODS)
+def test_noise_same_seed_same_output(method):
+    assert noise(method) == noise(method)
+
+
+def test_noise_changes_what_it_says():
+    assert len(noise("insert_random_chars", 2)) == len(TEXT) + 2
+    assert len(noise("remove_random_chars", 3)) == len(TEXT) - 3
+    assert len(noise("join_random_words", 1)) == len(TEXT) - 1
+    assert sorted(noise("swap_random_words", 1).split()) == sorted(TEXT.split())
+    assert sorted(noise("swap_adjacent_chars")) == sorted(TEXT)

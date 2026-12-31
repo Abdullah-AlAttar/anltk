@@ -50,7 +50,7 @@ tasks:
   py:deps:
     desc: Install Python build dependencies in venv
     cmds:
-    - .venv/bin/pip install --upgrade pip meson-python build pybind11 ninja patchelf
+    - .venv/bin/pip install --upgrade pip scikit-build-core pybind11 build pytest
     preconditions:
     - sh: test -d .venv
       msg: "Run 'task py:venv' first"
@@ -73,23 +73,16 @@ tasks:
       msg: "Run 'task py:venv' first"
 
   py:test:
-    desc: Quick test of Python bindings
+    desc: Run the Python tests
     cmds:
-    - |
-      .venv/bin/python3 -c "
-      import anltk
-      print('✓ Version:', anltk.__version__)
-      print('✓ Transliterate:', anltk.transliterate('أبجد هوز', anltk.AR2BW))
-      print('✓ Remove tashkeel:', anltk.remove_tashkeel('فَرَاشَةٌ مُلَوَّنَةٌ'))
-      print('✓ Tafqit:', anltk.tafqit(1500))
-      print('✓ All tests passed!')
-      "
+    # Not `python -m pytest`: that would put the C++ `anltk/` directory on sys.path.
+    - .venv/bin/pytest python/tests -q
     preconditions:
     - sh: test -d .venv
       msg: "Run 'task py:venv' first"
 
   py:wheel:
-    desc: Build Python wheel (no isolation, uses meson-python)
+    desc: Build Python wheel (no isolation)
     cmds:
     - .venv/bin/python -m build --no-isolation --wheel
     - ls -lh dist/
@@ -100,7 +93,7 @@ tasks:
   py:wheel:clean:
     desc: Clean build artifacts and rebuild wheel
     cmds:
-    - rm -rf build/cp* dist/ .mesonpy-* *.egg-info
+    - rm -rf build-*/ dist/ *.egg-info
     - .venv/bin/python -m build --no-isolation --wheel
     - ls -lh dist/
     preconditions:
@@ -118,7 +111,7 @@ tasks:
   clean:
     desc: Clean all build artifacts
     cmds:
-    - rm -rf build/ builddir/ dist/ .mesonpy-* *.egg-info
+    - rm -rf build/ build-*/ builddir/ dist/ *.egg-info
     - find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
     - find . -type f -name "*.pyc" -delete
     - echo "Cleaned all build artifacts"

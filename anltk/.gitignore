@@ -1,5 +1,1 @@
 build
-
-/subprojects/*
-
-!/subprojects/*.wrap

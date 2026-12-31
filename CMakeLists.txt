@@ -36,3 +36,7 @@ include(cmake/CPM.cmake)
 
 add_subdirectory(anltk)
 
+if(ANLTK_BUILD_PYTHON)
+  add_subdirectory(python/anltk_module)
+endif()
+
