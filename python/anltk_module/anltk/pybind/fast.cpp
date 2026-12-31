@@ -18,11 +18,13 @@
 
 #include "anltk/anltk.hpp"
 #include "chars.h"
+#include "rules.h"
 
 namespace {
 
 using anltk::char_t;
 namespace detail = anltk::detail;
+namespace rules = anltk::rules;
 
 // Owns one reference.
 struct Ref {
@@ -347,53 +349,38 @@ PyObject* remove_kasheeda(PyObject* const* args, Py_ssize_t nargs,
 PyObject* remove_non_alpha(PyObject* const* args, Py_ssize_t nargs,
                            PyObject* kwnames) {
   return remove_except("remove_non_alpha", args, nargs, kwnames,
-                       [](char_t c) { return detail::is_arabic_alpha(c); });
+                       rules::keep_alpha);
 }
 
 PyObject* remove_non_alpha_and_tashkeel(PyObject* const* args, Py_ssize_t nargs,
                                         PyObject* kwnames) {
-  return remove_except(
-      "remove_non_alpha_and_tashkeel", args, nargs, kwnames, [](char_t c) {
-        return detail::is_arabic_alpha(c) || detail::is_tashkeel(c);
-      });
+  return remove_except("remove_non_alpha_and_tashkeel", args, nargs, kwnames,
+                       rules::keep_alpha_and_tashkeel);
 }
 
 PyObject* remove_non_alphanumeric(PyObject* const* args, Py_ssize_t nargs,
                                   PyObject* kwnames) {
-  return remove_except(
-      "remove_non_alphanumeric", args, nargs, kwnames, [](char_t c) {
-        return detail::is_arabic_alpha(c) || detail::is_indic_digit(c) ||
-               detail::is_digit(c);
-      });
+  return remove_except("remove_non_alphanumeric", args, nargs, kwnames,
+                       rules::keep_alphanumeric);
 }
 
 PyObject* remove_non_alphanumeric_and_tashkeel(PyObject* const* args,
                                                Py_ssize_t nargs,
                                                PyObject* kwnames) {
   return remove_except("remove_non_alphanumeric_and_tashkeel", args, nargs,
-                       kwnames, [](char_t c) {
-                         return detail::is_arabic_alpha(c) ||
-                                detail::is_indic_digit(c) ||
-                                detail::is_tashkeel(c) || detail::is_digit(c);
-                       });
+                       kwnames, rules::keep_alphanumeric_and_tashkeel);
 }
 
 PyObject* normalize_hamzat(PyObject* const* args, Py_ssize_t nargs,
                            PyObject* kwnames) {
-  return normalize_function(
-      "normalize_hamzat", args, nargs, kwnames, [](char_t c) {
-        return c == anltk::ALEF_MADDA || c == anltk::ALEF_HAMZA_ABOVE ||
-                       c == anltk::ALEF_HAMZA_BELOW
-                   ? anltk::ALEF_NO_HAMZA
-                   : c;
-      });
+  return normalize_function("normalize_hamzat", args, nargs, kwnames,
+                            rules::normalize_hamzat);
 }
 
 PyObject* normalize_to_heh(PyObject* const* args, Py_ssize_t nargs,
                            PyObject* kwnames) {
-  return normalize_function(
-      "normalize_to_heh", args, nargs, kwnames,
-      [](char_t c) { return c == anltk::TEH_MARBOOTA ? anltk::HEH : c; });
+  return normalize_function("normalize_to_heh", args, nargs, kwnames,
+                            rules::normalize_to_heh);
 }
 
 PyObject* normalize_to_teh(PyObject* const* args, Py_ssize_t nargs,
@@ -402,39 +389,23 @@ PyObject* normalize_to_teh(PyObject* const* args, Py_ssize_t nargs,
       "normalize_to_teh", args, nargs, kwnames,
       [](PyObject* str, const auto* data, Py_ssize_t size) {
         using CharT = std::remove_cvref_t<decltype(*data)>;
-        return map_chars<CharT>(str, data, size, [&](Py_ssize_t i) -> char_t {
-          const char_t c = data[i];
-          if (c != anltk::HEH) {
-            return c;
-          }
-          // Marks and tatweel do not end a word.
-          Py_ssize_t next = i + 1;
-          while (next < size && (detail::is_arabic_mark(data[next]) ||
-                                 detail::is_small(data[next]) ||
-                                 data[next] == anltk::TATWEEL)) {
-            ++next;
-          }
-          return next < size && detail::is_arabic_alpha(data[next])
-                     ? c
-                     : anltk::TEH_MARBOOTA;
+        return map_chars<CharT>(str, data, size, [&](Py_ssize_t i) {
+          return rules::normalize_to_teh(data[i], data + i + 1, data + size,
+                                         rules::next_unit);
         });
       });
 }
 
 PyObject* duplicate_shadda_letter(PyObject* const* args, Py_ssize_t nargs,
                                   PyObject* kwnames) {
-  return text_function("duplicate_shadda_letter", args, nargs, kwnames,
-                       [](PyObject* str, const auto* data, Py_ssize_t size) {
-                         using CharT = std::remove_cvref_t<decltype(*data)>;
-                         // A shadda at the start gives U+0000, as in the C++ library.
-                         return map_chars<CharT>(
-                             str, data, size, [&](Py_ssize_t i) -> char_t {
-                               if (data[i] != anltk::SHADDA) {
-                                 return data[i];
-                               }
-                               return i > 0 ? data[i - 1] : 0;
-                             });
-                       });
+  return text_function(
+      "duplicate_shadda_letter", args, nargs, kwnames,
+      [](PyObject* str, const auto* data, Py_ssize_t size) {
+        using CharT = std::remove_cvref_t<decltype(*data)>;
+        return map_chars<CharT>(str, data, size, [&](Py_ssize_t i) {
+          return rules::duplicate_shadda(i > 0 ? data[i - 1] : 0, data[i]);
+        });
+      });
 }
 
 PyObject* fold_white_spaces(PyObject* const* args, Py_ssize_t nargs,
@@ -443,12 +414,13 @@ PyObject* fold_white_spaces(PyObject* const* args, Py_ssize_t nargs,
       "fold_white_spaces", args, nargs, kwnames,
       [](PyObject* str, const auto* data, Py_ssize_t size) -> PyObject* {
         using CharT = std::remove_cvref_t<decltype(*data)>;
-        const auto follows_space = [&](Py_ssize_t i) {
-          return i > 0 && detail::is_space(data[i - 1]);
+        const auto repeated = [&](Py_ssize_t i) {
+          return i > 0 && rules::is_repeated_space(data[i - 1], data[i]);
         };
         Py_ssize_t i = find_first(size, [&](Py_ssize_t j) {
-          return detail::is_space(data[j]) &&
-                 (data[j] != ' ' || follows_space(j));
+          return rules::to_plain_space(data[j]) !=
+                     static_cast<char_t>(data[j]) ||
+                 repeated(j);
         });
         if (i == size) {
           return Py_NewRef(str);
@@ -458,9 +430,8 @@ PyObject* fold_white_spaces(PyObject* const* args, Py_ssize_t nargs,
         std::copy_n(data, i, out);
         Py_ssize_t length = i;
         for (; i < size; ++i) {
-          const bool space = detail::is_space(data[i]);
-          out[length] = space ? CharT{' '} : data[i];
-          length += !(space && follows_space(i));
+          out[length] = static_cast<CharT>(rules::to_plain_space(data[i]));
+          length += !repeated(i);
         }
         return new_str(out, length);
       });
@@ -494,38 +465,17 @@ PyObject* transliterate(PyObject* const* args, Py_ssize_t nargs,
 
 PyObject* tokenize_words(PyObject* const* args, Py_ssize_t nargs,
                          PyObject* kwnames) {
-  return text_function(
-      "tokenize_words", args, nargs, kwnames,
-      [](PyObject* str, const auto* data, Py_ssize_t size) -> PyObject* {
-        const auto is_word_char = [](char_t c) {
-          return detail::is_arabic_alpha(c) || detail::is_tashkeel(c) ||
-                 c == anltk::TATWEEL;
-        };
-        const auto is_other_char = [](char_t c) {
-          return !detail::is_arabic_alpha(c) && !detail::is_space(c);
-        };
-        Slices slices;
-        slices.reserve(32);
-        for (Py_ssize_t start = 0; start < size;) {
-          if (detail::is_space(data[start])) {
-            ++start;
-            continue;
-          }
-          Py_ssize_t end = start + 1;
-          if (is_word_char(data[start])) {
-            while (end < size && is_word_char(data[end])) {
-              ++end;
-            }
-          } else {
-            while (end < size && is_other_char(data[end])) {
-              ++end;
-            }
-          }
-          slices.emplace_back(start, end);
-          start = end;
-        }
-        return list_of_slices(str, slices);
-      });
+  return text_function("tokenize_words", args, nargs, kwnames,
+                       [](PyObject* str, const auto* data, Py_ssize_t size) {
+                         Slices slices;
+                         slices.reserve(32);
+                         rules::words(data, data + size, rules::next_unit,
+                                      [&](const auto* start, const auto* stop) {
+                                        slices.emplace_back(start - data,
+                                                            stop - data);
+                                      });
+                         return list_of_slices(str, slices);
+                       });
 }
 
 PyObject* split(PyObject* const* args, Py_ssize_t nargs, PyObject* kwnames) {
@@ -548,20 +498,10 @@ PyObject* split(PyObject* const* args, Py_ssize_t nargs, PyObject* kwnames) {
         const auto split_at = [&](auto is_delimiter) {
           Slices slices;
           slices.reserve(32);
-          Py_ssize_t start = 0;
-          for (Py_ssize_t i = 0; i < size; ++i) {
-            if (!is_delimiter(data[i])) {
-              continue;
-            }
-            const Py_ssize_t end = i + keep;
-            if (end > start) {
-              slices.emplace_back(start, end);
-            }
-            start = i + 1;
-          }
-          if (size > start) {
-            slices.emplace_back(start, size);
-          }
+          rules::split(data, data + size, rules::next_unit, is_delimiter,
+                       keep != 0, [&](const auto* start, const auto* stop) {
+                         slices.emplace_back(start - data, stop - data);
+                       });
           return list_of_slices(text.ptr, slices);
         };
         // Comparing with one character is much faster than searching the list.
@@ -693,20 +633,27 @@ Ref char_str(Py_UCS4 c) {
   return Ref(Py_XNewRef(cached));
 }
 
-// Calls func with characters as str arguments. Returns its truth, or -1 with a Python error.
+// Thrown when a call into Python fails, to leave the loop. The Python error is already set.
+struct PythonError {};
+
+// Calls func with characters as str arguments and returns its truth.
 template <std::size_t N>
-int call_with(PyObject* func, const Py_UCS4 (&chars)[N]) {
+bool call_with(PyObject* func, const char_t (&chars)[N]) {
   Ref strings[N];
   PyObject* args[N];
   for (std::size_t i = 0; i < N; ++i) {
     strings[i] = char_str(chars[i]);
     if (!strings[i]) {
-      return -1;
+      throw PythonError();
     }
     args[i] = strings[i].ptr;
   }
   const Ref result(PyObject_Vectorcall(func, args, N, nullptr));
-  return result ? PyObject_IsTrue(result.ptr) : -1;
+  const int truth = result ? PyObject_IsTrue(result.ptr) : -1;
+  if (truth < 0) {
+    throw PythonError();
+  }
+  return truth != 0;
 }
 
 PyObject* remove_if(PyObject* const* args, Py_ssize_t nargs,
@@ -723,14 +670,9 @@ PyObject* remove_if(PyObject* const* args, Py_ssize_t nargs,
   }
   std::vector<Py_UCS4> out;
   for (Py_ssize_t i = 0; i < PyUnicode_GET_LENGTH(text.ptr); ++i) {
-    const Py_UCS4 c = PyUnicode_READ_CHAR(text.ptr, i);
-    const int remove = stop_list.find(c) == std::u32string::npos
-                           ? call_with(values[2], {c})
-                           : 0;
-    if (remove < 0) {
-      return nullptr;
-    }
-    if (!remove) {
+    const char_t c = PyUnicode_READ_CHAR(text.ptr, i);
+    if (stop_list.find(c) != std::u32string::npos ||
+        !call_with(values[2], {c})) {
       out.push_back(c);
     }
   }
@@ -751,12 +693,8 @@ PyObject* replace_if(PyObject* const* args, Py_ssize_t nargs,
   }
   std::vector<Py_UCS4> out;
   for (Py_ssize_t i = 0; i < PyUnicode_GET_LENGTH(text.ptr); ++i) {
-    const Py_UCS4 c = PyUnicode_READ_CHAR(text.ptr, i);
-    const int replace_it = call_with(values[1], {c});
-    if (replace_it < 0) {
-      return nullptr;
-    }
-    out.push_back(replace_it ? replacement : c);
+    const char_t c = PyUnicode_READ_CHAR(text.ptr, i);
+    out.push_back(call_with(values[1], {c}) ? replacement : c);
   }
   return new_str(out.data(), out.size());
 }
@@ -772,16 +710,15 @@ PyObject* fold_if(PyObject* const* args, Py_ssize_t nargs, PyObject* kwnames) {
     return nullptr;
   }
   std::vector<Py_UCS4> out;
-  for (Py_ssize_t i = 0; i < PyUnicode_GET_LENGTH(text.ptr); ++i) {
-    const Py_UCS4 c = PyUnicode_READ_CHAR(text.ptr, i);
-    const int skip = out.empty() ? 0 : call_with(values[1], {out.back(), c});
-    if (skip < 0) {
-      return nullptr;
-    }
-    if (!skip) {
-      out.push_back(c);
-    }
-  }
+  with_chars(text.ptr, [&](const auto* data, Py_ssize_t size) -> PyObject* {
+    rules::fold(
+        data, data + size, rules::next_unit,
+        [&](char_t previous, char_t c) {
+          return call_with(values[1], {previous, c});
+        },
+        [&](char_t c) { out.push_back(c); });
+    return nullptr;
+  });
   return new_str(out.data(), out.size());
 }
 
@@ -802,54 +739,24 @@ PyObject* tokenize_if(PyObject* const* args, Py_ssize_t nargs,
   if (!funcs || !result) {
     return nullptr;
   }
-  const Py_ssize_t size = PyUnicode_GET_LENGTH(text.ptr);
-  const Py_ssize_t count = PyTuple_GET_SIZE(funcs.ptr);
-  constexpr Py_ssize_t kNone = -1;
-  constexpr Py_ssize_t kError = -2;
-
-  // The index of the first function that accepts c.
-  const auto match = [&](Py_UCS4 c) {
-    for (Py_ssize_t i = 0; i < count; ++i) {
-      const int accepted = call_with(PyTuple_GET_ITEM(funcs.ptr, i), {c});
-      if (accepted != 0) {
-        return accepted < 0 ? kError : i;
-      }
-    }
-    return kNone;
-  };
-
-  for (Py_ssize_t start = 0; start < size;) {
-    // Without functions, the whole text is one token that nothing matches.
-    const Py_ssize_t index = match(PyUnicode_READ_CHAR(text.ptr, start));
-    if (index == kError) {
-      return nullptr;
-    }
-    Py_ssize_t end = count == 0 ? size : start + 1;
-    for (; end < size; ++end) {
-      const Py_UCS4 c = PyUnicode_READ_CHAR(text.ptr, end);
-      // A token of a function takes what that function accepts, even if an earlier one does.
-      int more = 0;
-      if (index == kNone) {
-        const Py_ssize_t next = match(c);
-        more = next == kError ? -1 : next == kNone;
-      } else {
-        more = call_with(PyTuple_GET_ITEM(funcs.ptr, index), {c});
-      }
-      if (more < 0) {
-        return nullptr;
-      }
-      if (!more) {
-        break;
-      }
-    }
-    const Ref token(PyUnicode_Substring(text.ptr, start, end));
-    const Ref pair(token ? Py_BuildValue("(nO)", index, token.ptr) : nullptr);
-    if (!pair || PyList_Append(result.ptr, pair.ptr) < 0) {
-      return nullptr;
-    }
-    start = end;
-  }
-  return result.release();
+  return with_chars(
+      text.ptr, [&](const auto* data, Py_ssize_t size) -> PyObject* {
+        rules::runs(
+            data, data + size, rules::next_unit, PyTuple_GET_SIZE(funcs.ptr),
+            [&](std::size_t i, char_t c) {
+              return call_with(PyTuple_GET_ITEM(funcs.ptr, i), {c});
+            },
+            [&](int index, const auto* start, const auto* stop) {
+              const Ref token(
+                  PyUnicode_Substring(text.ptr, start - data, stop - data));
+              const Ref pair(token ? Py_BuildValue("(iO)", index, token.ptr)
+                                   : nullptr);
+              if (!pair || PyList_Append(result.ptr, pair.ptr) < 0) {
+                throw PythonError();
+              }
+            });
+        return result.release();
+      });
 }
 
 PyObject* is_tashkeel(PyObject* const* args, Py_ssize_t nargs,
@@ -1050,6 +957,8 @@ PyObject* guard(PyObject*, PyObject* const* args, Py_ssize_t nargs,
                 PyObject* kwnames) noexcept {
   try {
     return Function(args, nargs, kwnames);
+  } catch (const PythonError&) {
+    return nullptr;
   } catch (const std::bad_alloc&) {
     return PyErr_NoMemory();
   } catch (const std::invalid_argument& error) {

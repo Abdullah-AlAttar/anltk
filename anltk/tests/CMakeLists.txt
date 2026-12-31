@@ -20,6 +20,7 @@ set(
 	anltk_utils_test
 	anltk_string_utils_test
 	anltk_noise_test
+	anltk_parity_test
 )
 
 foreach(test_target ${ANLTK_TEST_TARGETS})
@@ -38,3 +39,9 @@ foreach(test_target ${ANLTK_TEST_TARGETS})
 	doctest_discover_tests(${test_target})
 
 endforeach()
+
+# The cases that the C++ tests share with the Python tests.
+target_compile_definitions(
+	anltk_parity_test
+	PRIVATE "ANLTK_PARITY_CASES=\"${CMAKE_CURRENT_SOURCE_DIR}/parity_cases.tsv\""
+)

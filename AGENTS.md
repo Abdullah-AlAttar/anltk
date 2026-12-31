@@ -7,7 +7,7 @@ ANLTK is a C++20 library for Arabic text processing, with Python bindings. It is
 | Path | Contents |
 |---|---|
 | `anltk/include/anltk/` | Public C++ headers. `anltk.hpp` is the main API. |
-| `anltk/src/` | Library sources. `chars.h` is private. |
+| `anltk/src/` | Library sources. `chars.h` and `rules.h` are private. |
 | `anltk/tests/` | C++ tests (doctest). `consumer/` and `subproject/` test use of the library. |
 | `anltk/bin/`, `anltk/fuzz_test/` | The `corrupt` tool and the fuzz programs. Both are off by default. |
 | `python/anltk_module/` | Python package and pybind11 bindings. |
@@ -42,16 +42,28 @@ Speed is the reason this library exists. A Python function must not be slower th
 - After a change, run `python benchmarks/bench.py` with the built package, not the released one.
 - Compare a new function with the fastest built-in way to do the same work, and give each run new `str` objects. Python caches the UTF-8 form of a `str`, which hides the cost of a conversion.
 
-## Add or change a Python function
+## Add or change a text function
+
+A function that works on characters has its rule written once, in `anltk/src/rules.h`, or in `chars.h` for a simple character test. The C++ library and the bindings both use the rule. Do not repeat it in either.
+
+| Kind | C++ library loop | Python loop (`fast.cpp`) |
+|---|---|---|
+| Remove characters | `anltk_erase_if` | `erase_chars` |
+| Replace characters | `map_utf8` | `map_chars` |
+| Split or group | `rules::split`, `rules::words`, `rules::runs` | the same |
+| Drop by the previous character | `rules::fold` | `rules::fold`, or a faster loop with the same rule |
+
+A feature that does real work, such as `tafqit`, is written once in the library. The bindings only convert its arguments and result.
 
 Change these files:
 
 1. `anltk/include/anltk/anltk.hpp`: declare the function.
-2. `anltk/src/`: implement it.
+2. `anltk/src/`: write the rule, and implement the function with it.
 3. `python/anltk_module/anltk/pybind/fast.cpp`: bind it. Use `anltk_pybind.cpp` only for a class.
 4. `python/anltk_module/anltk/anltk.py`: import it from `anltk_pybind`.
 5. `python/anltk_module/anltk/anltk_pybind.pyi`: declare its types.
 6. `python/anltk_module/anltk/__init__.py`: export it.
+7. `anltk/tests/parity_cases.tsv`: add a case. The C++ and the Python tests both run it.
 
 ## C++
 

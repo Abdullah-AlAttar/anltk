@@ -1,0 +1,25 @@
+remove_tashkeel	مَرْحَبًا		مرحبا
+remove_small	هٰذا		هذا
+remove_kasheeda	بســـم		بسم
+remove_non_alpha	مَا 12!	 !	ما !
+remove_non_alpha_and_tashkeel	مَا 12!	 	مَا 
+remove_non_alphanumeric	مَا ١2!	 	ما ١2
+remove_non_alphanumeric_and_tashkeel	مَا ١2!	 	مَا ١2
+normalize_hamzat	أإآؤئء		اااؤئء
+normalize_to_heh	مدرسة		مدرسه
+normalize_to_teh	مدرسه كبيره هذا وجهَه		مدرسة كبيرة هذا وجهَة
+duplicate_shadda_letter	مُحمّد		مُحممد
+fold_white_spaces	\t a  \t\n b\n		 a b 
+transliterate	أبجد	AR2BW	>bjd
+transliterate	>bjd	BW2AR	أبجد
+split	يا,رب ؟	, 	يا|رب|؟
+split_keep	a,b,,c	,	a,|b,|,|c
+tokenize_words	قَالَ: abc123 مـــا،		قَالَ|:|abc123|مـــا|،
+tokenize_words	abcَ مَabc		abcَ|مَ|abc
+replace	abc	a=b,b=c	bcc
+replace_str	abc abc	a=X,bc=Y	XY XY
+remove_if	مَرْحَبًا	is_tashkeel	مرحبا
+replace_if	مَرْ	is_tashkeel	م_ر_
+fold_if	aabbbc  d		abc d
+tokenize_if	مَا 1	is_tashkeel,is_arabic_alpha	1:م|0:َ|1:ا|-1: 1
+tokenize_if	ab		-1:ab

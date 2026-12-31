@@ -4,9 +4,38 @@
 #include "anltk/anltk.hpp"
 #include "anltk/anltk_algorithm.h"
 #include "anltk/anltk_string_utils.h"
-#include "chars.h"
+#include "rules.h"
 
 namespace anltk {
+
+namespace {
+
+// Removes what `keep` rejects, except the characters in stop_list.
+template <typename Keep>
+string_t remove_except(string_view_t input, string_view_t stop_list,
+                       Keep keep) {
+  const std::u32string stop_list_ = to_32string(stop_list);
+
+  return anltk_erase_if(input, [&](char_t c) {
+    return !keep(c) && stop_list_.find(c) == std::u32string::npos;
+  });
+}
+
+// Writes map(c, rest) for each character c, where rest is where the text after c starts.
+template <typename Map>
+string_t map_utf8(string_view_t input, Map map) {
+  string_t result;
+  result.reserve(input.size());
+  auto it = input.begin();
+  const auto end = input.end();
+  while (it != end) {
+    const char_t c = utf8::next(it, end);
+    utf8::append(map(c, it), result);
+  }
+  return result;
+}
+
+}  // namespace
 
 string_t remove_tashkeel(string_view_t input) {
   return anltk_erase_if(input, [](char_t c) { return detail::is_tashkeel(c); });
@@ -17,45 +46,21 @@ string_t remove_small(string_view_t input) {
 }
 
 string_t remove_non_alpha(string_view_t input, string_view_t stop_list) {
-  std::u32string stop_list_ = to_32string(stop_list);
-
-  return anltk_erase_if(input, [&](char_t c) {
-    return !anltk::is_arabic_alpha(c) &&
-           std::find(stop_list_.begin(), stop_list_.end(), c) ==
-               stop_list_.end();
-  });
+  return remove_except(input, stop_list, rules::keep_alpha);
 }
+
 std::string remove_non_alpha_and_tashkeel(string_view_t input,
                                           string_view_t stop_list) {
-  std::u32string stop_list_ = to_32string(stop_list);
-
-  return anltk_erase_if(input, [&](char_t c) {
-    return std::find(stop_list_.begin(), stop_list_.end(), c) ==
-               stop_list_.end() &&
-           !anltk::is_arabic_alpha(c) && !anltk::is_tashkeel(c);
-  });
+  return remove_except(input, stop_list, rules::keep_alpha_and_tashkeel);
 }
-string_t remove_non_alphanumeric(string_view_t input, string_view_t stop_list) {
-  std::u32string stop_list_ = to_32string(stop_list);
 
-  return anltk_erase_if(input, [&](char_t c) {
-    return std::find(stop_list_.begin(), stop_list_.end(), c) ==
-               stop_list_.end() &&
-           !anltk::is_arabic_alpha(c) && !anltk::is_indic_digit(c) &&
-           !anltk::is_digit(c);
-  });
+string_t remove_non_alphanumeric(string_view_t input, string_view_t stop_list) {
+  return remove_except(input, stop_list, rules::keep_alphanumeric);
 }
 
 string_t remove_non_alphanumeric_and_tashkeel(string_view_t input,
                                               string_view_t stop_list) {
-  std::u32string stop_list_ = to_32string(stop_list);
-
-  return anltk_erase_if(input, [&](char_t c) {
-    return std::find(stop_list_.begin(), stop_list_.end(), c) ==
-               stop_list_.end() &&
-           !anltk::is_arabic_alpha(c) && !anltk::is_indic_digit(c) &&
-           !anltk::is_tashkeel(c) && !anltk::is_digit(c);
-  });
+  return remove_except(input, stop_list, rules::keep_alphanumeric_and_tashkeel);
 }
 
 string_t remove_kasheeda(string_view_t input) {
@@ -67,153 +72,58 @@ string_t remove_if(string_view_t input, string_view_t stop_list,
   std::u32string stop_list_ = to_32string(stop_list);
 
   return anltk_erase_if(input, [&](char_t c) {
-    return std::find(stop_list_.begin(), stop_list_.end(), c) ==
-               stop_list_.end() &&
-           func(c);
+    return stop_list_.find(c) == std::u32string::npos && func(c);
   });
 }
 
 string_t normalize_hamzat(string_view_t input) {
-  string_t result;
-  auto start = input.begin();
-  auto end = input.end();
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-
-    switch (next) {
-      // case HAMZA:
-      // case WAW_HAMZA_ABOVE:
-      // case YEH_HAMZA_ABOVE:
-      case ALEF_HAMZA_BELOW:
-      case ALEF_MADDA:
-      case ALEF_HAMZA_ABOVE:
-        next = ALEF_NO_HAMZA;
-        break;
-
-      default:
-        break;
-    }
-
-    utf8::append(next, result);
-  }
-  return result;
+  return map_utf8(input,
+                  [](char_t c, auto) { return rules::normalize_hamzat(c); });
 }
-
-namespace {
-
-// Marks and tatweel do not end a word, so they are skipped when looking for the next letter.
-bool is_followed_by_letter(string_view_t::const_iterator it,
-                           string_view_t::const_iterator end) {
-  while (it != end) {
-    const char_t c = utf8::next(it, end);
-    if (!detail::is_arabic_mark(c) && !is_small(c) && c != TATWEEL) {
-      return is_arabic_alpha(c);
-    }
-  }
-  return false;
-}
-
-}  // namespace
 
 std::string normalize_to_teh(string_view_t input) {
-  string_t result;
-
-  auto start = input.begin();
-  auto end = input.end();
-
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-    if (next == HEH && !is_followed_by_letter(start, end)) {
-      next = TEH_MARBOOTA;
-    }
-
-    utf8::append(next, result);
-  }
-  return result;
+  return map_utf8(input, [&](char_t c, auto rest) {
+    return rules::normalize_to_teh(c, rest, input.end(), rules::next_utf8);
+  });
 }
+
 std::string normalize_to_heh(string_view_t input) {
-  return replace_if(input, [](char_t c) { return c == TEH_MARBOOTA; }, HEH);
+  return map_utf8(input,
+                  [](char_t c, auto) { return rules::normalize_to_heh(c); });
 }
 
 string_t duplicate_shadda_letter(string_view_t input) {
-  // Reserve space to minimize reallocations - shadda duplication increases size at most 2x
-  // In practice, shadda is rare, so reserve input.size() + input.size()/4 as a good estimate
-  string_t result;
-  result.reserve(input.size() + input.size() / 4);
-
-  auto start = input.begin();
-  auto end = input.end();
-
-  char_t prev{};
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-    if (next == SHADDA) {
-      // Duplicate the previous character when shadda is encountered
-      utf8::append(prev, result);
-    } else {
-      utf8::append(next, result);
-    }
-    prev = next;
-  }
-
-  return result;
+  char_t previous{};
+  return map_utf8(input, [&](char_t c, auto) {
+    const char_t written = rules::duplicate_shadda(previous, c);
+    previous = c;
+    return written;
+  });
 }
 
 string_t fold_if(string_view_t input,
                  const std::function<bool(char_t, char_t)>& func) {
   string_t result;
-  if (input.empty()) {
-    return result;
-  }
-  auto start = input.begin();
-  auto end = input.end();
-
-  char_t prev = utf8::next(start, end);
-  utf8::append(prev, result);
-
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-    if (func(prev, next)) {
-      continue;
-    }
-    utf8::append(next, result);
-    prev = next;
-  }
+  rules::fold(
+      input.begin(), input.end(), rules::next_utf8,
+      [&](char_t previous, char_t c) { return func(previous, c); },
+      [&](char_t c) { utf8::append(c, result); });
   return result;
 }
 
 string_t fold_white_spaces(string_view_t input) {
   string_t result;
-  if (input.empty()) {
-    return result;
-  }
-  auto start = input.begin();
-  auto end = input.end();
-
-  char_t prev = utf8::next(start, end);
-  utf8::append(detail::is_space(prev) ? U' ' : prev, result);
-
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-    if (detail::is_space(prev) && detail::is_space(next)) {
-      continue;
-    }
-    utf8::append(detail::is_space(next) ? U' ' : next, result);
-    prev = next;
-  }
+  rules::fold(
+      input.begin(), input.end(), rules::next_utf8, rules::is_repeated_space,
+      [&](char_t c) { utf8::append(rules::to_plain_space(c), result); });
   return result;
 }
 
 string_t replace(string_view_t input, std::map<char_t, char_t> chars_map) {
-  string_t result;
-  auto start = input.begin();
-  auto end = input.end();
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-    auto node = chars_map.find(next);
-    utf8::append(node != chars_map.end() ? node->second : next, result);
-  }
-  return result;
+  return map_utf8(input, [&](char_t c, auto) {
+    const auto node = chars_map.find(c);
+    return node != chars_map.end() ? node->second : c;
+  });
 }
 
 template <typename StringT>
@@ -243,14 +153,8 @@ string_t replace_str(string_view_t input,
 std::string replace_if(string_view_t input,
                        const std::function<bool(char_t)>& func,
                        char_t replacement) {
-  string_t result;
-  auto start = input.begin();
-  auto end = input.end();
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-    utf8::append(func(next) ? replacement : next, result);
-  }
-  return result;
+  return map_utf8(input,
+                  [&](char_t c, auto) { return func(c) ? replacement : c; });
 }
 
 std::vector<char_t> to_vec(string_view_t input) {
@@ -264,66 +168,37 @@ std::vector<char_t> to_vec(string_view_t input) {
   return result;
 }
 
+namespace {
+
+template <typename IsDelimiter>
+vector_t<string_t> split_utf8(string_view_t input, IsDelimiter is_delimiter,
+                              bool keep_delimeters) {
+  vector_t<string_t> result;
+  rules::split(input.begin(), input.end(), rules::next_utf8, is_delimiter,
+               keep_delimeters, [&](auto start, auto stop) {
+                 result.emplace_back(start, stop);
+               });
+  return result;
+}
+
+}  // namespace
+
 vector_t<string_t> split(string_view_t input, char_t delimeter,
                          bool keep_delimeters) {
-  std::vector<string_t> result;
-  std::string part;
-
-  auto start = input.begin();
-  auto end = input.end();
-
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-
-    if (next == delimeter) {
-      if (keep_delimeters) {
-        utf8::append(next, part);
-      }
-      if (!part.empty()) {
-        result.emplace_back(std::move(part));
-      }
-      continue;
-    }
-    utf8::append(next, part);
-  }
-
-  if (!part.empty()) {
-    result.emplace_back(std::move(part));
-  }
-
-  return result;
+  return split_utf8(
+      input, [=](char_t c) { return c == delimeter; }, keep_delimeters);
 }
 
 vector_t<string_t> split(string_view_t input, string_view_t delimeters,
                          bool keep_delimeters) {
-  std::vector<char_t> delims = to_vec(delimeters);
+  const std::vector<char_t> delims = to_vec(delimeters);
 
-  std::vector<string_t> result;
-  std::string part;
-
-  auto start = input.begin();
-  auto end = input.end();
-
-  while (start < end) {
-    char_t next = utf8::next(start, end);
-
-    if (std::find(delims.begin(), delims.end(), next) != delims.end()) {
-      if (keep_delimeters) {
-        utf8::append(next, part);
-      }
-      if (!part.empty()) {
-        result.emplace_back(std::move(part));
-      }
-      continue;
-    }
-    utf8::append(next, part);
-  }
-
-  if (!part.empty()) {
-    result.emplace_back(std::move(part));
-  }
-
-  return result;
+  return split_utf8(
+      input,
+      [&](char_t c) {
+        return std::find(delims.begin(), delims.end(), c) != delims.end();
+      },
+      keep_delimeters);
 }
 
 void split_on_impl(string_view_t input, const std::vector<char_t>& delims,
