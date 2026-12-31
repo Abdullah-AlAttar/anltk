@@ -188,8 +188,9 @@ difference by one of the five changes above. This is a one-time check, not a com
 
 - Add `devenv.nix`, `devenv.yaml` (input `github:cachix/devenv-nixpkgs/rolling`), the generated
   `devenv.lock`, and `.envrc` for direnv. Ignore `.devenv/`, `.direnv/`, and `devenv.local.nix`.
-- The shell provides CMake, Ninja, GCC, go-task, pkg-config, `clang-format`, `clang-tidy`, and
-  Python 3.14 (`languages.python`).
+- The shell uses devenv's language modules: `languages.c` and `languages.cplusplus` (GCC, CMake,
+  `pkg-config`, `clang-format`, `clang-tidy`, language server, debugger) and `languages.python`
+  with Python 3.14. Only tools with no module (Ninja, go-task) are listed in `packages`.
 - `languages.python` adds `libstdc++` to the library path of its Python, so prebuilt wheels
   import.
 - The taskfile stays the one place for commands, including the creation of `.venv`. It works

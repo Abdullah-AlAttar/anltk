@@ -160,3 +160,7 @@ fuzz_build
 cbuild
 artifact
 artifact.zip
+
+.devenv/
+.direnv/
+devenv.local.nix

@@ -45,7 +45,13 @@
 { pkgs, ... }:
 
 {
-  packages = with pkgs; [ cmake ninja gcc go-task clang-tools pkg-config ];
+  packages = [
+    pkgs.ninja
+    pkgs.go-task
+  ];
+
+  languages.c.enable = true;
+  languages.cplusplus.enable = true;
 
   languages.python = {
     enable = true;
