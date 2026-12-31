@@ -1,4 +1,5 @@
 #include "utf8.h"
+#include "chars.h"
 #include <anltk/anltk.hpp>
 #include <anltk/anltk_algorithm.h>
 namespace anltk
@@ -21,7 +22,7 @@ vector_t<string_t> tokenize_words(string_view_t input)
 	while (start != end)
 	{
 
-		if (isspace(static_cast<char>(next)))
+		if (detail::is_space(next))
 		{
 			next = utf8::next(start, end);
 			continue;
@@ -37,7 +38,7 @@ vector_t<string_t> tokenize_words(string_view_t input)
 		{
 			result.push_back(parse_sequence(
 			    next, start, end, done,
-			    [](char_t c) { return !is_arabic_alpha(c) && !isspace(static_cast<char>(c)); }));
+			    [](char_t c) { return !is_arabic_alpha(c) && !detail::is_space(c); }));
 		}
 		// To handle last character, if it didn't belong to the previous sequence eg : "بسم."
 		if (done)

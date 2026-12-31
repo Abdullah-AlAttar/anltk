@@ -1,3 +1,5 @@
+#include "chars.h"
+
 #include <anltk/anltk.hpp>
 #include <algorithm>
 #include <iostream>
@@ -188,8 +190,7 @@ std::string NoiseGenerator::join_random_words(string_view_t input, size_t n)
 	std::u32string inp = anltk::to_32string(input);
 	size_t len         = inp.size();
 
-	std::vector<size_t> indices
-	    = _get_indices_if(inp, [](char32_t c) { return std::isspace(static_cast<char>(c)); });
+	std::vector<size_t> indices = _get_indices_if(inp, detail::is_space);
 
 	std::shuffle(indices.begin(), indices.end(), this->gen);
 

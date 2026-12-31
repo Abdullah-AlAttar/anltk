@@ -1,5 +1,7 @@
 #include "anltk/anltk.hpp"
 #include "anltk/anltk_algorithm.h"
+#include "anltk/anltk_string_utils.h"
+#include "chars.h"
 
 #include <algorithm>
 #include <vector>
@@ -67,7 +69,7 @@ string_t remove_non_alphanumeric_and_tashkeel(string_view_t input, string_view_t
 		                      return std::find(stop_list_.begin(), stop_list_.end(), c)
 		                          == stop_list_.end()
 		                          && !anltk::is_arabic_alpha(c) && !anltk::is_indic_digit(c)
-		                          && !anltk::is_tashkeel(c) && !std::isdigit(c);
+		                          && !anltk::is_tashkeel(c) && !anltk::is_digit(c);
 	                      });
 }
 
@@ -220,16 +222,16 @@ string_t fold_white_spaces(string_view_t input)
 	auto end   = input.end();
 
 	char_t prev = utf8::next(start, end);
-	utf8::append(std::isspace(static_cast<char>(prev)) ? U' ' : prev, result);
+	utf8::append(detail::is_space(prev) ? U' ' : prev, result);
 
 	while (start < end)
 	{
 		char_t next = utf8::next(start, end);
-		if (std::isspace(static_cast<char>(prev)) && std::isspace(static_cast<char>(next)))
+		if (detail::is_space(prev) && detail::is_space(next))
 		{
 			continue;
 		}
-		utf8::append(std::isspace(static_cast<char>(next)) ? U' ' : next, result);
+		utf8::append(detail::is_space(next) ? U' ' : next, result);
 		prev = next;
 	}
 	return result;
@@ -383,22 +385,22 @@ void split_on_impl(string_view_t input, const std::vector<char_t>& delims, int m
 		size_t prev = 0;
 		for (size_t i = 0; i < input.size(); ++i)
 		{
-			if (std::isspace(input[i]))
+			if (detail::is_ascii_space(input[i]))
 			{
 				counter++;
 			}
 			if (counter == max_word_per_line)
 			{
 				output.emplace_back(
-				    input.substr(std::isspace(input[prev]) ? prev + 1 : prev, i - prev));
+				    input.substr(detail::is_ascii_space(input[prev]) ? prev + 1 : prev, i - prev));
 				counter = 0;
 				prev    = i;
 			}
 		}
 		if (prev != input.size() - 1)
 		{
-			output.emplace_back(
-			    input.substr(std::isspace(input[prev]) ? prev + 1 : prev, input.size() - prev));
+			output.emplace_back(input.substr(
+			    detail::is_ascii_space(input[prev]) ? prev + 1 : prev, input.size() - prev));
 		}
 		return;
 	}
@@ -407,12 +409,12 @@ void split_on_impl(string_view_t input, const std::vector<char_t>& delims, int m
 	for (auto&& line : lines)
 	{
 		if (line.empty()
-		    || std::all_of(line.begin(), line.end(), [](char c) { return std::isspace(c); }))
+		    || std::all_of(line.begin(), line.end(), detail::is_ascii_space<char>))
 		{
 			continue;
 		}
-		auto start = std::isspace(line.front()) ? line.begin() + 1 : line.begin();
-		auto end   = std::isspace(line.back()) ? line.end() - 1 : line.end();
+		auto start = detail::is_ascii_space(line.front()) ? line.begin() + 1 : line.begin();
+		auto end   = detail::is_ascii_space(line.back()) ? line.end() - 1 : line.end();
 
 		if (std::count(start, end, ' ') > max_word_per_line)
 		{
@@ -420,7 +422,7 @@ void split_on_impl(string_view_t input, const std::vector<char_t>& delims, int m
 		}
 		else
 		{
-			output.emplace_back(std::isspace(line.front()) ? line.substr(1) : line);
+			output.emplace_back(detail::is_ascii_space(line.front()) ? line.substr(1) : line);
 		}
 	}
 }

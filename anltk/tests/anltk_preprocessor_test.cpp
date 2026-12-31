@@ -698,3 +698,19 @@ TEST_CASE("Split On")
 		REQUIRE(found == expected);
 	}
 }
+
+TEST_CASE("Only Unicode White_Space counts as a space")
+{
+	using V = std::vector<std::string>;
+	for (const std::string s : { "نعم، لا", "a\u200Bb", "a\u200Cb", "a\u200Db" })
+	{
+		CHECK(anltk::fold_white_spaces(s) == s);
+	}
+	CHECK(anltk::fold_white_spaces("a\u00A0\u3000b\t\n c") == "a b c");
+	CHECK(anltk::tokenize_words("نعم ، لا") == V{ "نعم", "،", "لا" });
+	CHECK(anltk::tokenize_words("ab\u00A0cd") == V{ "ab", "cd" });
+
+	anltk::NoiseGenerator gen;
+	CHECK(gen.join_random_words("صوت\u00A0صفير", 1) == "صوتصفير");
+	CHECK(gen.join_random_words("نعم، لا", 5) == "نعم،لا");
+}
