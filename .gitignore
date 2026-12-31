@@ -159,5 +159,6 @@ artifact.zip
 .devenv/
 .direnv/
 devenv.local.nix
+.pre-commit-config.yaml
 build-*/
 .superpowers/

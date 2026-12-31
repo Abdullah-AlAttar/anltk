@@ -13,4 +13,11 @@
     enable = true;
     package = pkgs.python314;
   };
+
+  # Formats staged C and C++ files on commit, with the clang-format of this shell.
+  git-hooks.hooks.clang-format = {
+    enable = true;
+    package = pkgs.clang-tools;
+    types_or = [ "c" "c++" ];
+  };
 }

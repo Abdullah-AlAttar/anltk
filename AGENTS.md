@@ -46,7 +46,8 @@ Change these files:
 
 ## C++
 
-- Indent with tabs. Follow `.clang-format`.
+- Indent with tabs. Follow `.clang-format`. The `devenv` shell installs a commit hook that runs `clang-format`.
+- If the hook changes a file, the commit stops. Stage the file again, then commit.
 - Do not give a code point to `std::isspace`. Use `anltk::detail::is_space` from `anltk/src/chars.h`.
 - A `string_view` does not own its text. In the bindings, keep the owner alive until the call ends.
 
