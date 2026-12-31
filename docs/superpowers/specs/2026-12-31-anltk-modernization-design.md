@@ -43,8 +43,8 @@ Assumption: the work ends in a release that users can install.
 | **B. One big change (chosen by the owner)** | Less bookkeeping. A failure can come from the build, a dependency, or a fix, and review is harder. |
 | C. Release the fixes and wheels on Meson first, then migrate | Users benefit sooner. The wheel builds are set up twice. |
 
-The work is delivered as one pull request. To make failures traceable despite that, record the
-behaviour of the current build first and compare at the end (see "Differential check").
+The work is delivered as one pull request. To make failures traceable despite that, compare the
+new behaviour with the released package at the end (see "Differential check").
 
 ## Current state
 
@@ -159,11 +159,10 @@ These are the only allowed differences from 1.0.8.
 - Python tests move to `python/tests/` and run with pytest.
 - One CI job runs the C++ tests under ASan and UBSan.
 
-**Differential check.** Before any change, build the current Python package and save the output
-of every exported text function over a varied corpus (vocalized and plain Arabic, punctuation,
-Latin text, digits, Unicode spaces, single characters, empty input). Run the same script on the
-final build. Explain each difference by one of the five changes above. This is a one-time check,
-not a committed test.
+**Differential check.** Run the released `anltk==1.0.8` and the final build over the same varied
+corpus (vocalized and plain Arabic, punctuation, Latin text, digits, Unicode spaces, single
+characters, empty input) and save the output of every exported text function. Explain each
+difference by one of the five changes above. This is a one-time check, not a committed test.
 
 ### CI and release
 
@@ -189,8 +188,8 @@ not a committed test.
 
 - Add `devenv.nix`, `devenv.yaml` (input `github:cachix/devenv-nixpkgs/rolling`), the generated
   `devenv.lock`, and `.envrc` for direnv. Ignore `.devenv/`, `.direnv/`, and `devenv.local.nix`.
-- The shell provides CMake, Ninja, GCC, go-task, `clang-format`, `clang-tidy`, and Python 3.14
-  (`languages.python`).
+- The shell provides CMake, Ninja, GCC, go-task, pkg-config, `clang-format`, `clang-tidy`, and
+  Python 3.14 (`languages.python`).
 - `languages.python` adds `libstdc++` to the library path of its Python, so prebuilt wheels
   import.
 - The taskfile stays the one place for commands, including the creation of `.venv`. It works
