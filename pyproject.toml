@@ -47,7 +47,7 @@ input = "python/anltk_module/anltk/version.py"
 minimum-version = "build-system.requires"
 wheel.packages = ["python/anltk_module/anltk"]
 wheel.exclude = ["anltk/pybind/**"]
-sdist.exclude = ["docs/", ".github/", "devenv.*", ".envrc"]
+sdist.exclude = ["docs/", ".github/", "devenv.*", ".envrc", "AGENTS.md", "CLAUDE.md"]
 # Only the extension module; the C++ library and its dependencies stay out of the wheel.
 install.components = ["python"]
 cmake.define = { ANLTK_BUILD_PYTHON = "ON", ANLTK_BUILD_TESTS = "OFF" }

@@ -104,7 +104,6 @@ tasks:
   py:test:
     desc: Run the Python tests
     cmds:
-    # Not `python -m pytest`: that would put the C++ `anltk/` directory on sys.path.
     - .venv/bin/pytest python/tests -q
     preconditions:
     - sh: test -d .venv

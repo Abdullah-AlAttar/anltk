@@ -1,0 +1,83 @@
+# AGENTS.md
+
+ANLTK is a C++17 library for Arabic text processing, with Python bindings. It is on PyPI as `anltk`.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `anltk/include/anltk/` | Public C++ headers. `anltk.hpp` is the main API. |
+| `anltk/src/` | Library sources. `chars.h` is private. |
+| `anltk/tests/` | C++ tests (doctest). `consumer/` and `subproject/` test use of the library. |
+| `anltk/bin/`, `anltk/fuzz_test/` | The `corrupt` tool and the fuzz programs. Both are off by default. |
+| `python/anltk_module/` | Python package and pybind11 bindings. |
+| `python/tests/` | Python tests (pytest). |
+| `cmake/` | CPM, and the templates for the installed package. |
+
+## Commands
+
+Run the commands inside `devenv shell`. CMake is the only build system.
+
+```bash
+task test           # configure, build, and run the C++ tests
+task test:asan      # run the C++ tests with AddressSanitizer and UndefinedBehaviorSanitizer
+task test:install   # check the installed CMake and pkg-config package (Linux)
+task py:setup       # create .venv, then install the build tools and the package
+task py:install     # rebuild the package after a change to C++ or to the bindings
+task py:test        # run the Python tests
+```
+
+To run one C++ test, use one of these commands:
+
+```bash
+ctest --test-dir build -R "Swap adjacent"
+build/anltk/tests/anltk_noise_test -tc="Swap adjacent"
+```
+
+## Add or change a Python function
+
+Change these files:
+
+1. `anltk/include/anltk/anltk.hpp`: declare the function.
+2. `anltk/src/`: implement it.
+3. `python/anltk_module/anltk/pybind/anltk_pybind.cpp`: bind it.
+4. `python/anltk_module/anltk/anltk.py`: wrap it.
+5. `python/anltk_module/anltk/__init__.py`: export it.
+
+## C++
+
+- Indent with tabs. Follow `.clang-format`.
+- Do not give a code point to `std::isspace`. Use `anltk::detail::is_space` from `anltk/src/chars.h`.
+- A `string_view` does not own its text. In the bindings, keep the owner alive until the call ends.
+
+## Tests
+
+- For a bug fix, add a test that fails before the fix.
+- Add the case to the `anltk_*_test.cpp` file for that subject.
+- If you add a test file, add its name to the list in `anltk/tests/CMakeLists.txt`.
+- Noise tests check properties, not exact output. Random output differs between standard libraries.
+- Install the package before you run the Python tests. Without it, `import anltk` from the repository root silently imports the C++ `anltk/` folder.
+
+## Build and dependencies
+
+- The versions are in these files:
+  - `anltk/CMakeLists.txt`: utfcpp and utf8proc.
+  - `anltk/tests/CMakeLists.txt`: doctest.
+  - `cmake/CPM.cmake`: CPM.
+  - `pyproject.toml`: pybind11, scikit-build-core, and cibuildwheel settings.
+  - `.github/workflows/wheels.yml`: cibuildwheel.
+- Keep `EXCLUDE_FROM_ALL NO` on utfcpp and utf8proc. Without it, `cmake --install` skips their files.
+- In `devenv.nix`, use the devenv `languages.*` modules. Add a package only when no module supplies it.
+
+## Release
+
+1. Change the version in `python/anltk_module/anltk/version.py`. CMake reads it from this file.
+2. Use numbers only, for example `1.2.0`. CMake rejects `1.2.0rc1`.
+3. Create a GitHub release with the tag `v<version>`.
+
+The `Wheels` workflow then builds the wheels and publishes them to PyPI. It fails if the tag does not match the version. PyPI must trust this publisher: workflow `wheels.yml`, environment `pypi`.
+
+## Git
+
+- Do not commit, push, or open a pull request unless the user asks.
+- Do not add `Co-authored-by` lines or other AI attribution.
