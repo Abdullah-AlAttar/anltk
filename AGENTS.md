@@ -34,15 +34,24 @@ ctest --test-dir build -R "Swap adjacent"
 build/anltk/tests/anltk_noise_test -tc="Swap adjacent"
 ```
 
+## Speed
+
+Speed is the reason this library exists. A Python function must not be slower than the Python built-in that does the same work.
+
+- Text functions are in `python/anltk_module/anltk/pybind/fast.cpp`. They read the buffer of the `str` directly. Do not convert the text to UTF-8, and do not add a Python wrapper.
+- After a change, run `python benchmarks/bench.py` with the built package, not the released one.
+- Compare a new function with the fastest built-in way to do the same work, and give each run new `str` objects. Python caches the UTF-8 form of a `str`, which hides the cost of a conversion.
+
 ## Add or change a Python function
 
 Change these files:
 
 1. `anltk/include/anltk/anltk.hpp`: declare the function.
 2. `anltk/src/`: implement it.
-3. `python/anltk_module/anltk/pybind/anltk_pybind.cpp`: bind it.
-4. `python/anltk_module/anltk/anltk.py`: wrap it.
-5. `python/anltk_module/anltk/__init__.py`: export it.
+3. `python/anltk_module/anltk/pybind/fast.cpp`: bind it. Use `anltk_pybind.cpp` only for a class.
+4. `python/anltk_module/anltk/anltk.py`: import it from `anltk_pybind`.
+5. `python/anltk_module/anltk/anltk_pybind.pyi`: declare its types.
+6. `python/anltk_module/anltk/__init__.py`: export it.
 
 ## C++
 

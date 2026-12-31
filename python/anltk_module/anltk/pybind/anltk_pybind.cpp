@@ -1,130 +1,27 @@
-#include <pybind11/functional.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
-#include <pybind11/stl_bind.h>
 
 #include "anltk/anltk.hpp"
+#include "fast.h"
 
 namespace py = pybind11;
 
-using map_char_char_t = std::map<anltk::char_t, anltk::char_t>;
-using map_sv_sv_t = std::map<anltk::string_view_t, anltk::string_view_t>;
-
-PYBIND11_MAKE_OPAQUE(map_char_char_t);
-PYBIND11_MAKE_OPAQUE(map_sv_sv_t);
-
 PYBIND11_MODULE(anltk_pybind, m) {
-  py::bind_map<map_char_char_t>(m, "MapCharChar");
-  py::bind_map<map_sv_sv_t>(m, "MapSvSv");
-
   {
     // clang-format off
-		py::class_<anltk::TafqitOptions>(m, "TafqitOptionsType")
-            .def(py::init<>())
-            .def_readwrite("is_feminine",&anltk::TafqitOptions::is_feminine)
-            .def_readwrite("use_comma",&anltk::TafqitOptions::use_comma)
-            .def_readwrite("split_hundred",&anltk::TafqitOptions::split_hundred)
-            .def_readwrite("use_miah",&anltk::TafqitOptions::use_miah)
-            .def_readwrite("use_billion",&anltk::TafqitOptions::use_billion)
-            .def_readwrite("has_followup_text",&anltk::TafqitOptions::has_followup_text)
-            .def_readwrite("is_accusative",&anltk::TafqitOptions::is_accusative)
-            .def_readwrite("subjects",&anltk::TafqitOptions::subjects)
-            .def_readwrite("use_legal_form",&anltk::TafqitOptions::use_legal_form)
-            .def_readwrite("is_genitive",&anltk::TafqitOptions::is_genitive)
-            .def_readwrite("is_ordinal",&anltk::TafqitOptions::is_ordinal)
-            .def_readwrite("use_point",&anltk::TafqitOptions::use_point)
-            ;
-        m.def("tafqit",
-              py::overload_cast<long long, anltk::TafqitOptions>(&anltk::tafqit),
-              py::arg("number"),
-              py::arg("opts"));
-        m.def("tafqit",
-              py::overload_cast<anltk::string_view_t, anltk::TafqitOptions>(&anltk::tafqit),
-              py::arg("number"),
-              py::arg("opts"));
-			  
         py::enum_<anltk::CharMapping>(m, "CharMapping")
             .value("AR2BW", anltk::CharMapping::AR2BW)
             .value("BW2AR", anltk::CharMapping::BW2AR)
             .value("AR2SBW", anltk::CharMapping::AR2SBW)
             .value("SBW2AR", anltk::CharMapping::SBW2AR)
             .export_values();
-            
-        m.def("transliterate", &anltk::transliterate,
-              py::arg("input"),
-              py::arg("mapping"));
     // clang-format on
-    m.def("tokenize_words", &anltk::tokenize_words, py::arg("input"));
 
-    m.def("is_tashkeel", &anltk::is_tashkeel, py::arg("c"),
-          "Checks where a character is valid haraka");
-
-    m.def("is_arabic_alpha", &anltk::is_arabic_alpha, py::arg("c"));
-    m.def("is_small", &anltk::is_small, py::arg("c"));
-    m.def("is_indic_digit", &anltk::is_indic_digit, py::arg("c"));
+    // The other text functions are in fast.cpp.
     m.def("is_valid_kalima", anltk::is_valid_kalima, py::arg("word"));
-    m.def("is_shamsi", &anltk::is_shamsi, py::arg("c"));
-    m.def("is_qamari", &anltk::is_qamari, py::arg("c"));
-
-    m.def("remove_tashkeel", &anltk::remove_tashkeel, py::arg("input"));
-    m.def("remove_small", &anltk::remove_small, py::arg("input"));
-    m.def("remove_non_alpha", &anltk::remove_non_alpha, py::arg("input"),
-          py::arg("stop_list"));
-    m.def("remove_non_alphanumeric", &anltk::remove_non_alphanumeric,
-          py::arg("input"), py::arg("stop_list"));
-    m.def("remove_non_alpha_and_tashkeel",
-          &anltk::remove_non_alpha_and_tashkeel, py::arg("input"),
-          py::arg("stop_list"));
-
-    m.def("remove_non_alphanumeric_and_tashkeel",
-          &anltk::remove_non_alphanumeric_and_tashkeel, py::arg("input"),
-          py::arg("stop_list"));
-    m.def("remove_kasheeda", &anltk::remove_kasheeda, py::arg("input"));
-    m.def("normalize_hamzat", &anltk::normalize_hamzat, py::arg("input"));
-    m.def("normalize_to_teh", &anltk::normalize_to_teh, py::arg("input"));
-
-    m.def("normalize_to_heh", &anltk::normalize_to_heh, py::arg("input"));
-
-    m.def("duplicate_shadda_letter", &anltk::duplicate_shadda_letter,
-          py::arg("input"));
-    m.def("remove_if", &anltk::remove_if, py::arg("input"),
-          py::arg("stop_list"), py::arg("func"));
-    m.def("fold_white_spaces", &anltk::fold_white_spaces, py::arg("input"));
-    m.def("fold_if", &anltk::fold_if, py::arg("input"), py::arg("func"));
-    m.def("split", &anltk::split, py::arg("input"), py::arg("delimeters"),
-          py::arg("keep_delimeters"));
-
-    m.def("tokenize_if", &anltk::tokenize_if, py::arg("input"),
-          py::arg("funcs"));
-
-    m.def(
-        "replace",
-        [](anltk::string_view_t input, const py::dict& chars_map) {
-          map_char_char_t cpp_map;
-          for (const auto& item : chars_map) {
-            cpp_map[item.first.cast<anltk::char_t>()] =
-                item.second.cast<anltk::char_t>();
-          }
-          return anltk::replace(input, cpp_map);
-        },
-        py::arg("input"), py::arg("chars_map"));
-
-    m.def(
-        "replace_str",
-        [](anltk::string_view_t input, const py::dict& chars_map) {
-          // replace_str takes views, so the strings they point to must outlive the call.
-          std::map<anltk::string_t, anltk::string_t> owned;
-          for (const auto& item : chars_map) {
-            owned[item.first.cast<anltk::string_t>()] =
-                item.second.cast<anltk::string_t>();
-          }
-          const map_sv_sv_t cpp_map(owned.begin(), owned.end());
-          return anltk::replace_str(input, cpp_map);
-        },
-        py::arg("input"), py::arg("chars_map"));
-
-    m.def("replace_if", &anltk::replace_if, py::arg("input"), py::arg("func"),
-          py::arg("replacement"));
+    if (!add_fast_functions(m.ptr())) {
+      throw py::error_already_set();
+    }
 
     py::class_<anltk::NoiseGenerator>(m, "NoiseGenerator")
         .def(py::init<>())

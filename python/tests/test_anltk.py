@@ -213,6 +213,56 @@ def test_noise_same_seed_same_output(method):
     assert noise(method) == noise(method)
 
 
+# The native functions work on the buffer of the str, which holds 1, 2 or 4 bytes per character.
+@pytest.mark.parametrize("text, mapping, expected", [
+    ("bsm", anltk.BW2AR, "بسم"),
+    ("بَ é", anltk.AR2BW, "ba é"),
+    ("بَ \U0001F600", anltk.AR2BW, "ba \U0001F600"),
+])
+def test_transliterate_changes_the_width_of_the_str(text, mapping, expected):
+    assert anltk.transliterate(text, mapping) == expected
+
+
+def test_long_text():
+    text = "مَ" * 2000 + "\U0001F600"
+    assert anltk.remove_tashkeel(text) == "م" * 2000 + "\U0001F600"
+    assert anltk.split(text + " a") == [text, "a"]
+
+
+# replace works pair by pair, so it must not replace what an earlier pair has written.
+def test_replace_does_not_chain():
+    assert anltk.replace("abc", {"a": "b", "b": "c", "c": "a"}) == "bca"
+    assert anltk.replace("ab", {"a": "\U0001F600"}) == "\U0001F600b"
+
+
+def test_argument_types():
+    class Text(str):
+        pass
+
+    for value in ["مَ", Text("مَ"), "مَ".encode()]:
+        assert type(anltk.remove_tashkeel(value)) is str
+        assert anltk.remove_tashkeel(value) == "م"
+    assert type(anltk.remove_tashkeel(Text("م"))) is str
+    assert anltk.split(text="a,b", keep_delimeters=True, delimeters=",") == ["a,", "b"]
+
+
+@pytest.mark.parametrize("call, error", [
+    (lambda: anltk.remove_tashkeel(1), TypeError),
+    (lambda: anltk.remove_tashkeel(), TypeError),
+    (lambda: anltk.split("a", sep=" "), TypeError),
+    (lambda: anltk.transliterate("a", 0), TypeError),
+    (lambda: anltk.replace("a", {"a": "bc"}), ValueError),
+    (lambda: anltk.replace_str("a", {"a": 1}), TypeError),
+    (lambda: anltk.is_tashkeel(""), ValueError),
+    (lambda: anltk.remove_tashkeel(b"\xff"), ValueError),
+    (lambda: anltk.remove_if("a", "", lambda c: 1 / 0), ZeroDivisionError),
+    (lambda: anltk.tokenize_if("a", [None]), TypeError),
+])
+def test_bad_arguments(call, error):
+    with pytest.raises(error):
+        call()
+
+
 def test_noise_changes_what_it_says():
     assert len(noise("insert_random_chars", 2)) == len(TEXT) + 2
     assert len(noise("remove_random_chars", 3)) == len(TEXT) - 3

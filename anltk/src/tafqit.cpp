@@ -10,6 +10,8 @@
 namespace anltk {
 namespace {
 
+// Enough words for most numbers, so that the list does not grow again and again.
+constexpr std::size_t kUsualWords = 16;
 void check_case(const TafqitOptions& opts) {
   if (opts.is_accusative && opts.is_genitive) {
     throw std::invalid_argument(
@@ -19,6 +21,7 @@ void check_case(const TafqitOptions& opts) {
 
 std::string write(const detail::Words& words, const TafqitOptions& opts) {
   std::string result;
+  result.reserve(words.size() * 16);
   for (const detail::Word& word : words) {
     if (!result.empty()) {
       if (word.new_group && opts.use_comma) result += "،";
@@ -78,6 +81,7 @@ std::string tafqit(long long number, TafqitOptions opts) {
                                       ? 0 - static_cast<std::uint64_t>(number)
                                       : static_cast<std::uint64_t>(number);
   detail::Words words;
+  words.reserve(kUsualWords);
   if (opts.is_ordinal) {
     if (number < 0 || !opts.subjects.empty()) {
       throw std::invalid_argument(

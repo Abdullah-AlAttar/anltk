@@ -1,44 +1,19 @@
 #include <algorithm>
 
 #include "anltk/anltk.hpp"
+#include "chars.h"
 #include "utf8.h"
 
 namespace anltk {
-bool is_digit(char_t c) {
-  // Using explicit character checks instead of range comparison (c >= U'0' && c <= U'9')
-  // to avoid potential issues with char32_t comparison on some Windows MSVC versions.
-  // The range comparison should work per C++ standard, but this explicit approach
-  // is more portable and generates equivalent optimized code with modern compilers.
-  switch (c) {
-    case U'0':
-    case U'1':
-    case U'2':
-    case U'3':
-    case U'4':
-    case U'5':
-    case U'6':
-    case U'7':
-    case U'8':
-    case U'9':
-      return true;
+bool is_digit(char_t c) { return detail::is_digit(c); }
 
-    default:
-      return false;
-  }
-}
+bool is_indic_digit(char_t c) { return detail::is_indic_digit(c); }
 
-bool is_indic_digit(char_t c) { return c >= SEFR && c <= TES3A; }
+bool is_tashkeel(char_t c) { return detail::is_tashkeel(c); }
 
-bool is_tashkeel(char_t c) { return c >= FATHATAN && c <= SUKUN; }
+bool is_arabic_alpha(char_t c) { return detail::is_arabic_alpha(c); }
 
-bool is_arabic_alpha(char_t c) {
-  return c != TATWEEL && (c >= HAMZA && c <= YEH);
-}
-
-bool is_small(char_t c) {
-  return std::find(small_list_.begin(), small_list_.end(), c) !=
-         small_list_.end();
-}
+bool is_small(char_t c) { return detail::is_small(c); }
 
 bool is_shamsi(char_t c) {
   return std::find(shmasi_.begin(), shmasi_.end(), c) != shmasi_.end();

@@ -9,11 +9,11 @@
 namespace anltk {
 
 string_t remove_tashkeel(string_view_t input) {
-  return anltk_erase_if(input, [](char_t c) { return anltk::is_tashkeel(c); });
+  return anltk_erase_if(input, [](char_t c) { return detail::is_tashkeel(c); });
 }
 
 string_t remove_small(string_view_t input) {
-  return anltk_erase_if(input, [](char_t c) { return anltk::is_small(c); });
+  return anltk_erase_if(input, [](char_t c) { return detail::is_small(c); });
 }
 
 string_t remove_non_alpha(string_view_t input, string_view_t stop_list) {
@@ -101,20 +101,12 @@ string_t normalize_hamzat(string_view_t input) {
 
 namespace {
 
-// Marks that belong to the letter before them, including the Quranic annotation marks.
-bool is_arabic_mark(char_t c) {
-  return (c >= 0x0610 && c <= 0x061A) || (c >= 0x064B && c <= 0x065F) ||
-         c == 0x0670 || (c >= 0x06D6 && c <= 0x06DC) ||
-         (c >= 0x06DF && c <= 0x06E4) || c == 0x06E7 || c == 0x06E8 ||
-         (c >= 0x06EA && c <= 0x06ED);
-}
-
 // Marks and tatweel do not end a word, so they are skipped when looking for the next letter.
 bool is_followed_by_letter(string_view_t::const_iterator it,
                            string_view_t::const_iterator end) {
   while (it != end) {
     const char_t c = utf8::next(it, end);
-    if (!is_arabic_mark(c) && !is_small(c) && c != TATWEEL) {
+    if (!detail::is_arabic_mark(c) && !is_small(c) && c != TATWEEL) {
       return is_arabic_alpha(c);
     }
   }
