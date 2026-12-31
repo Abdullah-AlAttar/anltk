@@ -51,3 +51,10 @@ sdist.exclude = ["docs/", ".github/", "devenv.*", ".envrc"]
 # Only the extension module; the C++ library and its dependencies stay out of the wheel.
 install.components = ["python"]
 cmake.define = { ANLTK_BUILD_PYTHON = "ON", ANLTK_BUILD_TESTS = "OFF" }
+
+[tool.cibuildwheel]
+build = ["cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*"]
+skip = ["*-musllinux_*"]
+archs = "auto64"
+test-requires = ["pytest"]
+test-command = "pytest {project}/python/tests"

@@ -10,76 +10,70 @@ on:
     types:
     - published
 
-env:
-  CIBW_BUILD: "cp38-* cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*"
-  CIBW_SKIP: "*-win32 *-manylinux_i686 *-musllinux_*"
-  CIBW_BEFORE_BUILD: "pip install meson-python \"pybind11>=3.0.0\" ninja patchelf delvewheel || pip install meson-python \"pybind11>=3.0.0\" ninja delvewheel"
-  CIBW_BUILD_VERBOSITY: 1
-  CIBW_TEST_COMMAND: "python -c \"import anltk; print('anltk version:', anltk.__version__); print('Import successful!')\""
-  CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: "delvewheel repair -w {dest_dir} {wheel}"
-
 jobs:
-  build_sdist:
-    name: Build SDist
+  sdist:
+    name: Source distribution
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.x'
-
-    - name: Build SDist
-      run: |
-        pip install build meson-python ninja "pybind11>=3.0.0"
-        python -m build --sdist --no-isolation
-
-    - name: Check metadata
-      run: pipx run twine check dist/*
-
-    - uses: actions/upload-artifact@v4
+    - run: pipx run build --sdist
+    - run: pipx run twine check dist/*
+    - uses: actions/upload-artifact@v7
       with:
         name: sdist
         path: dist/*.tar.gz
 
-  build_wheels:
+  wheels:
     name: Wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-22.04, windows-2022, macos-13 ]
-
+        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-26-intel, windows-latest ]
     steps:
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.x'
-
-    - name: Install dependencies
-      run: python -m pip install cibuildwheel
-
-    - name: Build wheels
-      run: python -m cibuildwheel --output-dir wheelhouse
-      env:
-        CIBW_BUILD: ${{ env.CIBW_BUILD }}
-        CIBW_SKIP: ${{ env.CIBW_SKIP }}
-        CIBW_BEFORE_BUILD: ${{ env.CIBW_BEFORE_BUILD }}
-        CIBW_BUILD_VERBOSITY: ${{ env.CIBW_BUILD_VERBOSITY }}
-        CIBW_TEST_COMMAND: ${{ env.CIBW_TEST_COMMAND }}
-        CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: ${{ env.CIBW_REPAIR_WHEEL_COMMAND_WINDOWS }}
-
-    - name: Verify clean directory
-      run: git diff --exit-code
-      shell: bash
-
-    - name: Upload wheels
-      uses: actions/upload-artifact@v4
+    - run: python -m pip install cibuildwheel==4.4.0
+    # The build settings and tests are in [tool.cibuildwheel] in pyproject.toml.
+    - run: python -m cibuildwheel --output-dir wheelhouse
+    - name: No C++ headers or libraries in the wheels
+      shell: python
+      run: |
+        import glob, zipfile
+        wheels = glob.glob("wheelhouse/*.whl")
+        unwanted = (".h", ".hpp", ".a", ".lib")
+        bad = [n for w in wheels for n in zipfile.ZipFile(w).namelist() if n.endswith(unwanted)]
+        assert wheels and not bad, f"wheels={wheels} unwanted={bad}"
+    - uses: actions/upload-artifact@v7
       with:
         name: wheels-${{ matrix.os }}
         path: wheelhouse/*.whl
+
+  publish:
+    name: Publish to PyPI
+    if: github.event_name == 'release'
+    needs: [ sdist, wheels ]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      # PyPI Trusted Publishing; no API token is stored.
+      id-token: write
+    steps:
+    - uses: actions/checkout@v7
+    - name: Release tag must match the package version
+      run: |
+        version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' python/anltk_module/anltk/version.py)
+        if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+          echo "Tag $GITHUB_REF_NAME does not match v$version"
+          exit 1
+        fi
+    - uses: actions/download-artifact@v8
+      with:
+        path: dist
+        merge-multiple: true
+    - uses: pypa/gh-action-pypi-publish@release/v1
