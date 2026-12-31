@@ -135,6 +135,8 @@ These are the only allowed differences from 1.0.8.
    - `tokenize_words("و")` returns `["و"]` (today `[]`).
    - `tokenize_words("بسم الله .")` ends with `"."`.
    - `tokenize_if("ب", [is_arabic_alpha])` returns `[(0, "ب")]` (today `[]`).
+   - `tokenize_words` returns no whitespace token: `"سلام\n"` gives `["سلام"]`
+     (today `["سلام", "\n"]`).
 3. **`normalize_to_teh`** changes ه to ة only at the end of a word. Look past tashkeel, small
    marks, and tatweel after the ه. Convert only if what follows is the end of the text or is not
    an Arabic letter.
@@ -143,6 +145,10 @@ These are the only allowed differences from 1.0.8.
 4. **`insert_random_chars`** uses the generator that `set_seed` controls. When `n` is larger
    than the number of Arabic letters, it inserts once after each letter and does not read out
    of bounds.
+5. **Python `replace_str`** returns correct results. Today the binding stores `string_view`s of
+   strings that die on each loop step, so it reads freed memory:
+   `replace_str("abc abc", {"a": "X"})` returned `"pbc pbc"`. It must return `"Xbc Xbc"`.
+   Only a Python test can catch this.
 
 ### Tests
 
@@ -156,7 +162,7 @@ These are the only allowed differences from 1.0.8.
 **Differential check.** Before any change, build the current Python package and save the output
 of every exported text function over a varied corpus (vocalized and plain Arabic, punctuation,
 Latin text, digits, Unicode spaces, single characters, empty input). Run the same script on the
-final build. Explain each difference by one of the four changes above. This is a one-time check,
+final build. Explain each difference by one of the five changes above. This is a one-time check,
 not a committed test.
 
 ### CI and release
@@ -215,5 +221,5 @@ and runner labels.
   `anltk==1.0.8` installed from PyPI into a fresh venv imports.
 - CI and wheel workflows are green on the pull request, with publishing skipped.
 - The wheel contents match the list above.
-- The differential check shows only the four behaviour changes.
+- The differential check shows only the five behaviour changes.
 - Outside historical documents, nothing refers to Meson.
