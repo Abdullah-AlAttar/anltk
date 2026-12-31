@@ -18,34 +18,38 @@ add_library(
 	STATIC
 	${ANLTK_SOURCES}
 )
+add_library(anltk::anltk ALIAS anltk)
+
+target_compile_features(anltk PUBLIC cxx_std_17)
+
+set_target_properties(
+	anltk
+	PROPERTIES
+	POSITION_INDEPENDENT_CODE ON
+	CXX_VISIBILITY_PRESET hidden
+)
 
 target_link_libraries(
 	anltk
-	utf8cpp
-	utf8proc
+	PUBLIC utf8cpp::utf8cpp
+	PRIVATE utf8proc::utf8proc
 )
 
 target_include_directories(
 	anltk
 	PUBLIC
-	"../include"
+	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>
+	$<INSTALL_INTERFACE:include>
 )
 
-set_target_properties(
-	anltk 
-	PROPERTIES 
-	CXX_STANDARD 20
-)
-
-if (WIN32)
-	message(STATUS "HELLO WINDOWS")
+if (MSVC)
 	target_compile_definitions(
 		anltk
 		PUBLIC
 		UTF_CPP_CPLUSPLUS=201703L
 	)
 	target_compile_options(
-		anltk 
+		anltk
 		PUBLIC
 		/utf-8
 	)

@@ -164,3 +164,4 @@ artifact.zip
 .devenv/
 .direnv/
 devenv.local.nix
+build-*/

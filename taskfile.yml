@@ -3,19 +3,33 @@ version: '3'
 tasks:
 
   configure:
-    desc: Configure cpp project using meson
+    desc: Configure the C++ project
     cmds:
-    - meson setup build
+    - cmake -B build -G Ninja
 
   build:
-    desc: Build cpp project using meson
+    desc: Build the C++ project
     cmds:
-    - meson compile -C build
+    - task: configure
+    - cmake --build build
 
   test:
-    desc: Run tests using meson
+    desc: Build and run the C++ tests
     cmds:
-    - meson test -C build
+    - task: build
+    - ctest --test-dir build --output-on-failure
+
+  test:asan:
+    desc: Run the C++ tests under AddressSanitizer and UndefinedBehaviorSanitizer
+    vars:
+      SANITIZE: -fsanitize=address,undefined -fno-sanitize-recover=all
+    cmds:
+    - >-
+      cmake -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      -DCMAKE_C_FLAGS="{{.SANITIZE}}" -DCMAKE_CXX_FLAGS="{{.SANITIZE}}"
+      -DCMAKE_EXE_LINKER_FLAGS="{{.SANITIZE}}"
+    - cmake --build build-asan
+    - ctest --test-dir build-asan --output-on-failure
 
   # Python-related tasks
 
