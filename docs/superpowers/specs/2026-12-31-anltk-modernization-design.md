@@ -17,6 +17,7 @@ Assumption: the work ends in a release that users can install.
 4. The text-processing bugs listed under "Behaviour changes" are fixed.
 5. New wheels, Python 3.11 to 3.15, publishing from CI.
 6. Dead files and the two command-line tools that need Taskflow are deleted.
+7. A `devenv.nix` dev shell, because the owner works on NixOS.
 
 ## Non-goals
 
@@ -55,6 +56,9 @@ behaviour of the current build first and compare at the end (see "Differential c
 - **Noise tests** fail in C++ (1 case) and Python (`test_noise`) on GCC 16. They expect exact
   random output. The other 11 Python tests pass. CI runs no Python tests.
 - **PyPI 1.0.8** has x86_64 wheels only and no source package.
+- **NixOS:** `import anltk` from the PyPI wheel fails with `libstdc++.so.6: cannot open shared
+  object file`. It works when `libstdc++` is on `LD_LIBRARY_PATH`. Source builds work as they
+  are. The repo has no Nix files.
 - **CI** uses the retired `macos-13` runner.
 - **Install** with Meson ships only `anltk.hpp`, which includes headers that are not installed.
   It also ships `anltk.pc`.
@@ -169,6 +173,19 @@ not a committed test.
   `Abdullah-AlAttar`, repository `anltk`, workflow `wheels.yml`, environment `pypi`), and create
   the `v1.1.0` release. The work itself publishes nothing.
 
+### Dev shell
+
+- Add `devenv.nix`, `devenv.yaml` (input `github:cachix/devenv-nixpkgs/rolling`), the generated
+  `devenv.lock`, and `.envrc` for direnv. Ignore `.devenv/`, `.direnv/`, and `devenv.local.nix`.
+- The shell provides CMake, Ninja, GCC, go-task, `clang-format`, `clang-tidy`,
+  include-what-you-use, and Python 3.14 (`languages.python`).
+- `languages.python` adds `libstdc++` to the library path of its Python, so prebuilt wheels
+  import.
+- The taskfile stays the one place for commands, including the creation of `.venv`. It works
+  inside and outside the shell. devenv does not manage a second venv.
+- CPM fetches the C++ dependencies inside the shell too, so Nix and CI use the same versions.
+- CI does not use Nix. This also proves that the project builds without it.
+
 ### Cleanup
 
 Delete:
@@ -183,6 +200,7 @@ Delete:
 
 Update `README.md`, `taskfile.yml` (keep the task names, run CMake), `docs/IWYU.md`,
 `.gitignore`, and `anltk/.gitignore`. Leave `docs/IMPROVEMENTS_2025_11_09.md` as history.
+`docs/IWYU.md` describes a `.iwyu_mappings` file that is not in the repo. Remove that part.
 
 ## Left to the builder
 
@@ -193,6 +211,8 @@ and runner labels.
 
 - The three CMake commands above pass on a fresh clone with CMake 4.
 - `pip install .` and pytest pass.
+- Inside `devenv shell` on NixOS, the CMake commands and the taskfile's Python setup pass, and
+  `anltk==1.0.8` installed from PyPI into a fresh venv imports.
 - CI and wheel workflows are green on the pull request, with publishing skipped.
 - The wheel contents match the list above.
 - The differential check shows only the four behaviour changes.
