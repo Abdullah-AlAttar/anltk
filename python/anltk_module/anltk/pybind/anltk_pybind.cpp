@@ -108,13 +108,13 @@ PYBIND11_MODULE(anltk_pybind, m)
 		    "replace_str",
 		    [](anltk::string_view_t input, const py::dict& chars_map)
 		    {
-			    map_sv_sv_t cpp_map;
+			    // replace_str takes views, so the strings they point to must outlive the call.
+			    std::map<anltk::string_t, anltk::string_t> owned;
 			    for (const auto& item : chars_map)
 			    {
-				    auto key     = item.first.cast<anltk::string_t>();
-				    auto value   = item.second.cast<anltk::string_t>();
-				    cpp_map[key] = value;
+				    owned[item.first.cast<anltk::string_t>()] = item.second.cast<anltk::string_t>();
 			    }
+			    const map_sv_sv_t cpp_map(owned.begin(), owned.end());
 			    return anltk::replace_str(input, cpp_map);
 		    },
 		    py::arg("input"), py::arg("chars_map"));

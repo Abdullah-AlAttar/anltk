@@ -263,6 +263,11 @@ string_t replace(string_view_t input, std::map<char_t, char_t> chars_map)
 template <typename StringT>
 void replace_inplace(StringT& subject, StringT search, StringT replace)
 {
+	// An empty string is found at every position, which would loop forever.
+	if (search.empty())
+	{
+		return;
+	}
 	size_t pos = 0;
 	while ((pos = subject.find(search, pos)) != StringT::npos)
 	{

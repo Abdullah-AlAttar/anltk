@@ -339,6 +339,11 @@ TEST_CASE("Replace")
 		REQUIRE(found == "مش سasdf محلي محطوط عليه asdfيمة");
 	}
 
+	SUBCASE("Empty key is ignored")
+	{
+		REQUIRE(anltk::replace_str("abc", { { "", "x" } }) == "abc");
+	}
+
 	SUBCASE("STR2")
 	{
 		std::string input = "الكل يرد أن يحصل على حجر الفلاسفة";

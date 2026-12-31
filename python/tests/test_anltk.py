@@ -88,6 +88,12 @@ def test_replace():
                             '!') == '!!!!!بسم!الله!'
 
 
+def test_replace_str():
+    assert anltk.replace_str("abc abc", {"a": "X"}) == "Xbc Xbc"
+    assert anltk.replace_str("abc abc", {"a": "X", "b": "Y"}) == "XYc XYc"
+    assert anltk.replace_str("abc", {"": "x"}) == "abc"
+
+
 def test_normalize():
     assert anltk.normalize_to_heh(
         'الحديقة! الجديدةُ كانت مشرقة إشراقةً تهيم على الشفاه'
