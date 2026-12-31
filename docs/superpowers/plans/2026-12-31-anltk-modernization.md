@@ -19,7 +19,7 @@
 - No wheel contains headers or libraries of the C++ dependencies.
 - Publishing runs only on a published GitHub release, after every wheel passes its tests. Publish nothing yourself.
 - Run all commands inside `devenv shell` (after Task 1).
-- Commit after each task, with the `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` trailer.
+- Commit after each task (the user asked). Never add a `Co-authored-by` trailer or other AI attribution. Do not push or open a pull request without asking.
 - Do not use Gortex.
 
 ## Review Focus

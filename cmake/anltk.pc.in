@@ -1,0 +1,10 @@
+prefix=${pcfiledir}/../..
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: ANLTK
+Description: Arabic Natural Language Toolkit (ANLTK)
+Version: @PROJECT_VERSION@
+Requires: libutf8proc
+Libs: -L${libdir} -lanltk
+Cflags: -I${includedir} -I${includedir}/utf8cpp

@@ -1,0 +1,7 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(utf8cpp)
+find_dependency(utf8proc)
+
+include("${CMAKE_CURRENT_LIST_DIR}/anltkTargets.cmake")
