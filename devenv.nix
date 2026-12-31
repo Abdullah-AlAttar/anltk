@@ -1,6 +1,9 @@
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 
 {
+  # CPM downloads each C++ dependency once, not once for every new build folder.
+  env.CPM_SOURCE_CACHE = "${config.devenv.state}/cpm";
+
   packages = [
     pkgs.ninja
     pkgs.go-task
