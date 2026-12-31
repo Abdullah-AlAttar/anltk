@@ -137,9 +137,9 @@ These are the only allowed differences from 1.0.8.
    - `tokenize_if("ب", [is_arabic_alpha])` returns `[(0, "ب")]` (today `[]`).
    - `tokenize_words` returns no whitespace token: `"سلام\n"` gives `["سلام"]`
      (today `["سلام", "\n"]`).
-3. **`normalize_to_teh`** changes ه to ة only at the end of a word. Look past tashkeel, small
-   marks, and tatweel after the ه. Convert only if what follows is the end of the text or is not
-   an Arabic letter.
+3. **`normalize_to_teh`** changes ه to ة only at the end of a word. Look past all Arabic
+   combining marks (tashkeel, small marks, maddah, Quranic annotation marks) and tatweel after
+   the ه. Convert only if what follows is the end of the text or is not an Arabic letter.
    - `"هِيَ"` stays unchanged (today `"ةِيَ"`).
    - `"الشفاه"` still becomes `"الشفاة"`.
 4. **`insert_random_chars`** uses the generator that `set_seed` controls. When `n` is larger

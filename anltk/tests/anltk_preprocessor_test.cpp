@@ -711,6 +711,10 @@ TEST_CASE("Teh normalization looks past marks")
 	CHECK(anltk::normalize_to_teh("هٰذا") == "هٰذا");
 	CHECK(anltk::normalize_to_teh("الشفاه") == "الشفاة");
 	CHECK(anltk::normalize_to_teh("مشرقهً تهيم") == "مشرقةً تهيم");
+	// Maddah and Quranic marks do not end a word either.
+	CHECK(anltk::normalize_to_teh("ه\u064E\u0670\u0653ؤلاء") == "ه\u064E\u0670\u0653ؤلاء");
+	CHECK(anltk::normalize_to_teh("ه\u06DCم") == "ه\u06DCم");
+	CHECK(anltk::normalize_to_teh("الشفاه\u0653") == "الشفاة\u0653");
 }
 
 TEST_CASE("Only Unicode White_Space counts as a space")
