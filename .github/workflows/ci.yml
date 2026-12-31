@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  # Linux runs inside the devenv shell, so it uses the same commands as local development.
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - uses: cachix/cachix-action@v18
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+      - run: devenv shell -- task test
+      - run: devenv shell -- task test:asan
+      - run: devenv shell -- task test:install
+      - run: devenv shell -- task py:setup
+      - run: devenv shell -- task py:test
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: cmake -B build
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: cmake --install build --config Release --prefix stage
+      - run: cmake -S anltk/tests/consumer -B build-consumer -DCMAKE_PREFIX_PATH="${{ github.workspace }}/stage"
+      - run: cmake --build build-consumer --config Release
+      - run: ctest --test-dir build-consumer -C Release --output-on-failure
+      - run: python -m pip install . pytest
+      - run: pytest python/tests
