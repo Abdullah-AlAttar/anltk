@@ -1,7 +1,7 @@
-"""Numbers and option sets whose tafqit output is pinned in data/tafqit_golden.tsv.
+"""Numbers and option sets whose tafqit output is pinned in tafqit_golden.tsv.
 
 Regenerate after an intended change, then review the diff:
-    .venv/bin/python python/tests/tafqit_golden_cases.py > python/tests/data/tafqit_golden.tsv
+    .venv/bin/python python/tests/tafqit_golden_cases.py > python/tests/tafqit_golden.tsv
 """
 import anltk
 

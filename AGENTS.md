@@ -58,7 +58,7 @@ Change these files:
 - Add the case to the `anltk_*_test.cpp` file for that subject.
 - If you add a test file, add its name to the list in `anltk/tests/CMakeLists.txt`.
 - Noise tests check properties, not exact output. Random output differs between standard libraries.
-- `tafqit` output is pinned in `python/tests/data/tafqit_golden.tsv`. After an intended change, regenerate it as `python/tests/tafqit_golden_cases.py` describes, and review the diff.
+- `tafqit` output is pinned in `python/tests/tafqit_golden.tsv`. After an intended change, regenerate it as `python/tests/tafqit_golden_cases.py` describes, and review the diff.
 - Install the package before you run the Python tests. Without it, `import anltk` from the repository root silently imports the C++ `anltk/` folder.
 
 ## Build and dependencies

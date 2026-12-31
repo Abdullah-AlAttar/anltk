@@ -2,7 +2,7 @@ from pathlib import Path
 
 import tafqit_golden_cases as golden
 
-GOLDEN = Path(__file__).parent / "data" / "tafqit_golden.tsv"
+GOLDEN = Path(__file__).parent / "tafqit_golden.tsv"
 
 
 def test_tafqit_output_is_unchanged():
