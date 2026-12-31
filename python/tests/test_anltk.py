@@ -2,8 +2,8 @@ import anltk
 import pytest
 
 TEXT = "صوت صفير البلبل"
-METHODS = ["swap_adjacent_chars", "remove_random_chars", "replace_random_chars",
-           "join_random_words", "swap_random_words"]
+METHODS = ["insert_random_chars", "swap_adjacent_chars", "remove_random_chars",
+           "replace_random_chars", "join_random_words", "swap_random_words"]
 
 
 def noise(method, *args, seed=3):

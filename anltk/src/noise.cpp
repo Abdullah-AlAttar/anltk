@@ -88,7 +88,9 @@ std::string NoiseGenerator::insert_random_chars(anltk::string_view_t input, size
 
 	std::shuffle(indices.begin(), indices.end(), this->gen);
 
-	std::sort(indices.begin(), indices.begin() + std::min(n, indices.size()));
+	const size_t limit = std::min(n, indices.size());
+
+	std::sort(indices.begin(), indices.begin() + limit);
 
 	auto start = inp.begin();
 	auto end   = inp.end();
@@ -101,9 +103,9 @@ std::string NoiseGenerator::insert_random_chars(anltk::string_view_t input, size
 	{
 		utf8::append(*start, result);
 
-		if (random_idx < n && insertion_idx == indices[random_idx])
+		if (random_idx < limit && insertion_idx == indices[random_idx])
 		{
-			utf8::append(alphabet_[std::rand() % alphabet_.size()], result);
+			utf8::append(alphabet_[this->gen() % alphabet_.size()], result);
 			random_idx++;
 		}
 

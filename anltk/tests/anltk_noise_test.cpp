@@ -153,3 +153,24 @@ TEST_CASE("Too short")
 	CHECK(gen.swap_adjacent_chars("ل") == "ل");
 	CHECK(gen.swap_adjacent_chars("") == "");
 }
+
+TEST_CASE("Insertion follows the seed and stays in bounds")
+{
+	Seeded a, b;
+	CHECK(a.insert_random_chars(kText, 4) == b.insert_random_chars(kText, 4));
+	CHECK(u32(a.insert_random_chars("اب", 50)).size() == 4);
+}
+
+TEST_CASE("Text without Arabic letters is returned unchanged")
+{
+	Seeded g;
+	for (const std::string s : { "", "   ", "abc 123" })
+	{
+		CHECK(g.insert_random_chars(s, 3) == s);
+		CHECK(g.swap_adjacent_chars(s, 3) == s);
+		CHECK(g.remove_random_chars(s, 3) == s);
+		CHECK(g.replace_random_chars(s, 3) == s);
+	}
+	CHECK(g.join_random_words("abc", 3) == "abc");
+	CHECK(g.swap_random_words("abc", 3) == "abc");
+}
