@@ -1,0 +1,5 @@
+# Commits that only reformat code. To skip them in local `git blame`:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: apply clang-format (Google style)
+09278562a2f3badaf472959e0dc1a3541991a117
