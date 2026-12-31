@@ -183,8 +183,8 @@ not a committed test.
 
 - Add `devenv.nix`, `devenv.yaml` (input `github:cachix/devenv-nixpkgs/rolling`), the generated
   `devenv.lock`, and `.envrc` for direnv. Ignore `.devenv/`, `.direnv/`, and `devenv.local.nix`.
-- The shell provides CMake, Ninja, GCC, go-task, `clang-format`, `clang-tidy`,
-  include-what-you-use, and Python 3.14 (`languages.python`).
+- The shell provides CMake, Ninja, GCC, go-task, `clang-format`, `clang-tidy`, and Python 3.14
+  (`languages.python`).
 - `languages.python` adds `libstdc++` to the library path of its Python, so prebuilt wheels
   import.
 - The taskfile stays the one place for commands, including the creation of `.venv`. It works
@@ -202,11 +202,10 @@ Delete:
 - `anltk/bin/balance_lines.cpp`, `anltk/bin/process_files.cpp`.
 - The scratch programs `anltk/tests/dummy.cpp`, `anltk/tests/utfcpptest.cpp`, and
   `python/anltk_module/anltk/tests/dummy.py`.
-- `anltk/README.md` (Meson commands only) and `docs/MESON_PYTHON_MIGRATION.md`.
+- `anltk/README.md` (Meson commands only) and `python/README.md` (empty).
 
-Update `README.md`, `taskfile.yml` (keep the task names, run CMake), `docs/IWYU.md`,
-`.gitignore`, and `anltk/.gitignore`. Leave `docs/IMPROVEMENTS_2025_11_09.md` as history.
-`docs/IWYU.md` describes a `.iwyu_mappings` file that is not in the repo. Remove that part.
+Update `README.md`, `taskfile.yml` (keep the task names, run CMake), `.gitignore`, and
+`anltk/.gitignore`.
 
 ## Left to the builder
 
@@ -222,4 +221,4 @@ and runner labels.
 - CI and wheel workflows are green on the pull request, with publishing skipped.
 - The wheel contents match the list above.
 - The differential check shows only the five behaviour changes.
-- Outside historical documents, nothing refers to Meson.
+- Apart from this design, nothing refers to Meson.
