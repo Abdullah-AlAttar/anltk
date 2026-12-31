@@ -5,6 +5,7 @@
 #include "doctest_include.h"
 
 #include <algorithm>
+#include <utf8.h>
 #include <vector>
 
 TEST_CASE("Empty")
@@ -206,4 +207,25 @@ TEST_CASE("tokenize If")
 
 		REQUIRE(found == expected);
 	}
+}
+
+TEST_CASE("No character is lost or returned as whitespace")
+{
+	using V = std::vector<std::string>;
+	CHECK(anltk::tokenize_words("و") == V{ "و" });
+	CHECK(anltk::tokenize_words("بسم الله .") == V{ "بسم", "الله", "." });
+	CHECK(anltk::tokenize_words("سلام\n") == V{ "سلام" });
+	CHECK(anltk::tokenize_words(" \n\t") == V{});
+
+	using P = std::vector<std::pair<int, std::string>>;
+	const auto alpha = [](char32_t c) { return anltk::is_arabic_alpha(c); };
+	CHECK(anltk::tokenize_if("ب", { alpha }) == P{ { 0, "ب" } });
+	CHECK(anltk::tokenize_if("بسم .", { alpha }) == P{ { 0, "بسم" }, { -1, " ." } });
+}
+
+TEST_CASE("Invalid UTF-8 throws")
+{
+	CHECK_THROWS_AS((void)anltk::tokenize_words("\xD8"), utf8::exception);
+	CHECK_THROWS_AS((void)anltk::tokenize_if("a\xD8", { [](char32_t) { return true; } }),
+	                utf8::exception);
 }

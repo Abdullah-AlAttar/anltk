@@ -1,52 +1,54 @@
-#include "utf8.h"
 #include "chars.h"
+#include "utf8.h"
 #include <anltk/anltk.hpp>
-#include <anltk/anltk_algorithm.h>
+
 namespace anltk
 {
 
+namespace
+{
+
+// Appends the following characters to `token` for as long as they satisfy `predicate`.
+template <typename Iter, typename Predicate>
+void extend_token(string_t& token, Iter& it, Iter end, Predicate&& predicate)
+{
+	while (it != end && predicate(utf8::peek_next(it, end)))
+	{
+		utf8::append(utf8::next(it, end), token);
+	}
+}
+
+} // namespace
+
 vector_t<string_t> tokenize_words(string_view_t input)
 {
+	const auto is_word_char
+	    = [](char_t c) { return is_arabic_alpha(c) || is_tashkeel(c) || c == TATWEEL; };
+
 	vector_t<string_t> result;
-	if (input.empty())
+	auto it        = input.begin();
+	const auto end = input.end();
+
+	while (it != end)
 	{
-		return result;
-	}
-
-	auto start = input.begin();
-	auto end   = input.end();
-
-	char_t next = utf8::next(start, end);
-	bool done   = false;
-
-	while (start != end)
-	{
-
-		if (detail::is_space(next))
+		const char_t first = utf8::next(it, end);
+		if (detail::is_space(first))
 		{
-			next = utf8::next(start, end);
 			continue;
 		}
 
-		if (is_arabic_alpha(next) || is_tashkeel(next) || next == TATWEEL)
+		string_t token;
+		utf8::append(first, token);
+		if (is_word_char(first))
 		{
-			result.push_back(parse_sequence(
-			    next, start, end, done,
-			    [](char_t c) { return is_arabic_alpha(c) || is_tashkeel(c) || c == TATWEEL; }));
+			extend_token(token, it, end, is_word_char);
 		}
 		else
 		{
-			result.push_back(parse_sequence(
-			    next, start, end, done,
-			    [](char_t c) { return !is_arabic_alpha(c) && !detail::is_space(c); }));
+			extend_token(token, it, end,
+			             [](char_t c) { return !is_arabic_alpha(c) && !detail::is_space(c); });
 		}
-		// To handle last character, if it didn't belong to the previous sequence eg : "بسم."
-		if (done)
-		{
-			string_t last;
-			utf8::append(next, last);
-			result.push_back(std::move(last));
-		}
+		result.push_back(std::move(token));
 	}
 
 	return result;
@@ -65,16 +67,9 @@ tokenize_if(string_view_t input, const std::vector<std::function<bool(char_t)>>&
 		return { { -1, std::string(input.begin(), input.end()) } };
 	}
 
-	auto start = input.begin();
-	auto end   = input.end();
-
-	std::vector<std::pair<int, std::string>> result;
-
-	const size_t funcs_len = funcs.size(); // Does the compiler optimize this?
-
-	auto get_nth_match = [&funcs, &funcs_len](char_t c) -> int
+	const auto get_nth_match = [&funcs](char_t c) -> int
 	{
-		for (size_t i = 0; i < funcs_len; ++i)
+		for (size_t i = 0; i < funcs.size(); ++i)
 		{
 			if (funcs[i](c))
 			{
@@ -84,36 +79,28 @@ tokenize_if(string_view_t input, const std::vector<std::function<bool(char_t)>>&
 		return -1;
 	};
 
-	char_t next = utf8::next(start, end);
+	std::vector<std::pair<int, std::string>> result;
+	auto it        = input.begin();
+	const auto end = input.end();
 
-	while (start < end)
+	while (it != end)
 	{
-		int func_idx = get_nth_match(next);
-		bool done    = false;
+		const char_t first = utf8::next(it, end);
+		const int func_idx = get_nth_match(first);
+
+		string_t token;
+		utf8::append(first, token);
 		if (func_idx == -1)
 		{
-			std::string seq = parse_sequence(next, start, end, done,
-			                                 [&get_nth_match](char_t c) -> bool
-			                                 { return get_nth_match(c) == -1; });
-			result.push_back({ -1, seq });
+			extend_token(token, it, end, [&](char_t c) { return get_nth_match(c) == -1; });
 		}
 		else
 		{
-			const auto& func = funcs[func_idx];
-
-			std::string seq = parse_sequence(next, start, end, done,
-			                                 [&func](char_t c) -> bool { return func(c); });
-
-			result.push_back({ func_idx, seq });
+			extend_token(token, it, end, [&](char_t c) { return funcs[func_idx](c); });
 		}
-		if (done)
-		{
-			string_t last;
-			utf8::append(next, last);
-			func_idx = get_nth_match(next);
-			result.push_back({ func_idx, last });
-		}
+		result.emplace_back(func_idx, std::move(token));
 	}
+
 	return result;
 }
 
