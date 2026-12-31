@@ -2,16 +2,17 @@ version: '3'
 
 tasks:
 
+  # No -G here: `build/` may already be configured by a plain `cmake -B build`.
   configure:
     desc: Configure the C++ project
     cmds:
-    - cmake -B build -G Ninja
+    - cmake -B build
 
   build:
     desc: Build the C++ project
     cmds:
     - task: configure
-    - cmake --build build
+    - cmake --build build --parallel
 
   test:
     desc: Build and run the C++ tests
