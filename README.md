@@ -1,5 +1,5 @@
-![example workflow](https://github.com/Abdullah-AlAttar/anltk/actions/workflows/c-cpp.yml/badge.svg)
-![example workflow](https://github.com/Abdullah-AlAttar/anltk/actions/workflows/wheels.yml/badge.svg)
+![CI](https://github.com/Abdullah-AlAttar/anltk/actions/workflows/ci.yml/badge.svg)
+![Wheels](https://github.com/Abdullah-AlAttar/anltk/actions/workflows/wheels.yml/badge.svg)
 [![PyPI version](https://badge.fury.io/py/anltk.svg)](https://badge.fury.io/py/anltk)
 [![License](https://img.shields.io/badge/License-Boost_1.0-lightblue.svg)](https://www.boost.org/LICENSE_1_0.txt)
 [![Downloads](https://static.pepy.tech/personalized-badge/anltk?period=total&units=international_system&left_color=blue&right_color=orange&left_text=Downloads)](https://pepy.tech/project/anltk)
@@ -20,60 +20,84 @@ pip install anltk
 
 ## Building
 
-Note: Currently only tested on Linux, prebuilt python wheels are available for Linux, Windows, Macos on [pypi](https://pypi.org/project/anltk/)
+Prebuilt wheels for Python 3.11 to 3.15 are published on [PyPI](https://pypi.org/project/anltk/) for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64). Building from source needs network access, because CMake downloads the dependencies.
 
-### Dependencies
+### Requirements
 
-* [utfcpp](https://github.com/nemtrif/utfcpp.git), automatically downloaded.
-* [utf8proc](https://github.com/JuliaStrings/utf8proc), automatically downloaded.
-* C++ Compiler that supports c++17.
-* Python3, [meson](https://mesonbuild.com/), [ninja](https://ninja-build.org/)
-* [Task](https://taskfile.dev/) (optional, for simplified build commands)
+* A C++17 compiler
+* CMake 3.21 or newer
+* Python 3.11 or newer, for the Python bindings
+* [Task](https://taskfile.dev/) and [Ninja](https://ninja-build.org/) (optional, for the shortcuts below)
 
-### Building C++ Library
+[CPM](https://github.com/cpm-cmake/CPM.cmake) downloads [utfcpp](https://github.com/nemtrif/utfcpp) 5.0.2, [utf8proc](https://github.com/JuliaStrings/utf8proc) 2.12.0 and, for the tests, [doctest](https://github.com/doctest/doctest) 2.5.3.
+
+### Development shell (Nix)
+
+[devenv](https://devenv.sh/) provides all the requirements:
+
+```bash
+devenv shell
+```
+
+With [direnv](https://direnv.net/), `direnv allow` loads the shell when you enter the folder.
+
+### C++ library
 
 ```bash
 git clone https://github.com/Abdullah-AlAttar/anltk.git
 cd anltk/
 
-# Using taskfile (recommended)
-task configure
-task build
-task test
-
-# Or manually with meson
-meson build --buildtype=release -Dbuild_tests=false
-cd build
-ninja
+cmake -B build
+cmake --build build
+ctest --test-dir build
 ```
 
-### Building Python Bindings
+On Windows, add `--config Release` to the build command and `-C Release` to `ctest`.
+
+The same with Task:
 
 ```bash
-# Complete setup (creates venv, installs deps, builds package)
-task py:setup
-
-# Or step by step:
-task py:venv              # Create virtual environment
-task py:deps              # Install build dependencies
-task py:install           # Install in development mode
-
-# Test the installation
-task py:test              # Run quick tests
-
-# Build wheel for distribution
-task py:wheel             # Build wheel package
-
-# Clean build artifacts
-task clean                # Clean all build artifacts
+task test           # configure, build and test
+task test:asan      # test under AddressSanitizer and UndefinedBehaviorSanitizer
+task test:install   # check the installed package
 ```
 
-### Manual Python Build (without taskfile)
+CMake options: `ANLTK_BUILD_TESTS`, `ANLTK_BUILD_BIN` (the `corrupt` tool) and `ANLTK_BUILD_FUZZ`.
+
+### Using the library
+
+Install it to a folder of your choice:
+
+```bash
+cmake -B build -DCMAKE_INSTALL_PREFIX=/path/to/anltk
+cmake --build build
+cmake --install build
+```
+
+Then, in your CMake project, with `CMAKE_PREFIX_PATH` set to that folder:
+
+```cmake
+find_package(anltk CONFIG REQUIRED)
+target_link_libraries(your_app PRIVATE anltk::anltk)
+```
+
+You can also add the source tree with `add_subdirectory` and link `anltk::anltk`. A `pkg-config` file, `anltk.pc`, is installed too.
+
+### Python bindings
+
+```bash
+task py:setup             # create .venv, install the build tools and the package
+task py:test              # run the tests
+task py:wheel             # build a wheel into dist/
+task clean                # remove build output
+```
+
+Without Task:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install --upgrade pip meson-python build pybind11 ninja patchelf
-.venv/bin/pip install -e .
+.venv/bin/pip install . pytest
+.venv/bin/pytest python/tests
 ```
 
 ## Usage Examples
