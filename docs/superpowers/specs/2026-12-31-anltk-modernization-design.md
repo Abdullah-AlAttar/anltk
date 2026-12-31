@@ -167,9 +167,15 @@ not a committed test.
 
 ### CI and release
 
-- `ci.yml` replaces `c-cpp.yml`. On pull requests and pushes to `master`: C++ build and tests on
-  Linux, macOS, and Windows, Python install and pytest, the install consumer project, and the
-  sanitizer job.
+- `ci.yml` replaces `c-cpp.yml`. It runs on pull requests and pushes to `master`.
+  - **Linux, inside devenv:** C++ build and tests, the sanitizer job, the install consumer
+    project, and Python install and pytest. Set up with `cachix/install-nix-action`,
+    `cachix/cachix-action` (cache `devenv`), and `nix profile add nixpkgs#devenv`. Run commands as
+    `devenv shell -- task ...`, so CI and local use the same taskfile commands.
+  - **Windows and macOS, on standard runners:** C++ build and tests, Python install and pytest,
+    and the install consumer project.
+  - Wheels are never built in the Nix shell: they would link to `/nix/store` and not install
+    elsewhere.
 - `wheels.yml`: CPython 3.11 to 3.15 for Linux x86_64 and aarch64 (manylinux), macOS arm64 and
   x86_64, and Windows x86_64. pytest runs inside each built wheel. No runner that is retired.
 - Publishing: on a published GitHub release, after all wheel and source jobs pass, upload with
@@ -190,7 +196,8 @@ not a committed test.
 - The taskfile stays the one place for commands, including the creation of `.venv`. It works
   inside and outside the shell. devenv does not manage a second venv.
 - CPM fetches the C++ dependencies inside the shell too, so Nix and CI use the same versions.
-- CI does not use Nix. This also proves that the project builds without it.
+- Linux CI runs inside the shell (see "CI and release"). Windows and macOS CI and the wheel
+  builds do not use Nix. This also proves that the project builds without it.
 
 ### Cleanup
 
