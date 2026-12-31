@@ -1,6 +1,6 @@
 # AGENTS.md
 
-ANLTK is a C++17 library for Arabic text processing, with Python bindings. It is on PyPI as `anltk`.
+ANLTK is a C++20 library for Arabic text processing, with Python bindings. It is on PyPI as `anltk`.
 
 ## Layout
 

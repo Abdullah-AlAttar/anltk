@@ -24,7 +24,7 @@ Prebuilt wheels for Python 3.11 to 3.15 are published on [PyPI](https://pypi.org
 
 ### Requirements
 
-* A C++17 compiler
+* A C++20 compiler
 * CMake 3.21 or newer
 * Python 3.11 or newer, for the Python bindings
 * [Task](https://taskfile.dev/) and [Ninja](https://ninja-build.org/) (optional, for the shortcuts below)

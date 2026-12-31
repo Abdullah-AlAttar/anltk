@@ -23,7 +23,7 @@ add_library(
 )
 add_library(anltk::anltk ALIAS anltk)
 
-target_compile_features(anltk PUBLIC cxx_std_17)
+target_compile_features(anltk PUBLIC cxx_std_20)
 
 set_target_properties(
 	anltk
@@ -49,7 +49,7 @@ if (MSVC)
 	target_compile_definitions(
 		anltk
 		PUBLIC
-		UTF_CPP_CPLUSPLUS=201703L
+		UTF_CPP_CPLUSPLUS=202002L
 	)
 	target_compile_options(
 		anltk

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.21...4.5)
 
 file(STRINGS python/anltk_module/anltk/version.py ANLTK_VERSION_LINE REGEX "__version__")
 string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" ANLTK_VERSION "${ANLTK_VERSION_LINE}")
@@ -31,6 +31,14 @@ option(ANLTK_BUILD_PYTHON "Build the Python extension module" OFF)
 if(ANLTK_BUILD_TESTS)
   enable_testing()
 endif()
+
+# For editors: clangd finds build/compile_commands.json on its own.
+if(PROJECT_IS_TOP_LEVEL)
+  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
+
+# There are no C++20 modules here, so skip the module dependency scan.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 include(cmake/CPM.cmake)
 

@@ -46,7 +46,7 @@ tasks:
     - cmake --build build-install/consumer
     - ctest --test-dir build-install/consumer --output-on-failure
     # GNUInstallDirs picks lib or lib64 depending on the distribution.
-    - PKG_CONFIG_PATH="{{.STAGE}}/lib/pkgconfig:{{.STAGE}}/lib64/pkgconfig" sh -c 'g++ -std=c++17 anltk/tests/consumer/main.cpp $(pkg-config --cflags --libs anltk) -o build-install/pc-consumer'
+    - PKG_CONFIG_PATH="{{.STAGE}}/lib/pkgconfig:{{.STAGE}}/lib64/pkgconfig" sh -c 'g++ -std=c++20 anltk/tests/consumer/main.cpp $(pkg-config --cflags --libs anltk) -o build-install/pc-consumer'
     - build-install/pc-consumer
     - cmake -S anltk/tests/subproject -B build-install/subproject -G Ninja
     - cmake --build build-install/subproject
@@ -57,7 +57,7 @@ tasks:
       -DCMAKE_INSTALL_PREFIX="{{.STAGE}}-multiarch" -DCMAKE_INSTALL_LIBDIR=lib/x86_64-linux-gnu
     - cmake --build build-install/multiarch
     - cmake --install build-install/multiarch
-    - PKG_CONFIG_PATH="{{.STAGE}}-multiarch/lib/x86_64-linux-gnu/pkgconfig" sh -c 'g++ -std=c++17 anltk/tests/consumer/main.cpp $(pkg-config --cflags --libs anltk) -o build-install/pc-consumer-multiarch'
+    - PKG_CONFIG_PATH="{{.STAGE}}-multiarch/lib/x86_64-linux-gnu/pkgconfig" sh -c 'g++ -std=c++20 anltk/tests/consumer/main.cpp $(pkg-config --cflags --libs anltk) -o build-install/pc-consumer-multiarch'
     - build-install/pc-consumer-multiarch
 
   # Python-related tasks
