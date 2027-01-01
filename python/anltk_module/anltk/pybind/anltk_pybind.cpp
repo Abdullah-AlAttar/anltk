@@ -27,18 +27,18 @@ PYBIND11_MODULE(anltk_pybind, m) {
         .def(py::init<>())
         .def("set_seed", &anltk::NoiseGenerator::set_seed, py::arg("seed"))
         .def("insert_random_chars", &anltk::NoiseGenerator::insert_random_chars,
-             py::arg("input"), py::arg("n") = 1)
+             py::arg("text"), py::arg("n") = 1)
         .def("swap_adjacent_chars", &anltk::NoiseGenerator::swap_adjacent_chars,
-             py::arg("input"), py::arg("n") = 1)
+             py::arg("text"), py::arg("n") = 1)
         .def("remove_random_chars", &anltk::NoiseGenerator::remove_random_chars,
-             py::arg("input"), py::arg("n") = 1)
+             py::arg("text"), py::arg("n") = 1)
         .def("replace_random_chars",
-             &anltk::NoiseGenerator::replace_random_chars, py::arg("input"),
+             &anltk::NoiseGenerator::replace_random_chars, py::arg("text"),
              py::arg("n") = 1)
         .def("join_random_words", &anltk::NoiseGenerator::join_random_words,
-             py::arg("input"), py::arg("n") = 1)
+             py::arg("text"), py::arg("n") = 1)
         .def("swap_random_words", &anltk::NoiseGenerator::swap_random_words,
-             py::arg("input"), py::arg("n") = 1);
+             py::arg("text"), py::arg("n") = 1);
   }
 
   {

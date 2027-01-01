@@ -12,6 +12,12 @@ def noise(method, *args, seed=3):
     return getattr(gen, method)(TEXT, *args)
 
 
+def test_noise_takes_the_text_and_the_count_by_keyword():
+    gen = anltk.NoiseGenerator()
+    assert gen.set_seed(seed=3) is None
+    assert gen.swap_adjacent_chars(text=TEXT, n=1) == noise("swap_adjacent_chars")
+
+
 def test_tokenize():
 
     text = 'بسم الله@ الرحمن23 الرحيم.'
