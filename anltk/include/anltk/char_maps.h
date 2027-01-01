@@ -2,6 +2,7 @@
 #define CHAR_MAPS_H
 
 #include <array>
+#include <cstddef>
 #include <map>
 
 #include "anltk/anltk_typedefs.h"
@@ -116,7 +117,7 @@ extern const std::map<char_t, char_t> arabic_to_safe_buckwalter_;
 
 extern const std::map<char_t, char_t> safe_buckwalter_to_arabic_;
 
-const constexpr std::array<char_t, 36> alphabet_ = 
+const constexpr std::array<char_t, 36> alphabet_ =
 {
 	HAMZA,
 	ALEF_MADDA,
@@ -153,7 +154,7 @@ const constexpr std::array<char_t, 36> alphabet_ =
 	HEH,
 	WAW,
 	ALEF_MAQSURA,
-	YEH 
+	YEH
 };
 
 const constexpr std::array<char_t, 8> tashkeel_list_
@@ -164,10 +165,40 @@ const constexpr std::array<char_t, 10> arqam_
      = { SEFR, WAHED, ETHNAN, THALATHA, ARBA3A, KHAMSA, SETTA, SAB3A, THAMANEYA, TES3A };
 
 const constexpr std::array<char_t, 14> qamari_
-    = { ALEF_NO_HAMZA, BEH, JEEM, HAH, KHAH, AIN, GHAIN, FEH, KAF, QAF, MEEM, HAH, WAW, YEH };
+    = { ALEF_NO_HAMZA, BEH, JEEM, HAH, KHAH, AIN, GHAIN, FEH, KAF, QAF, MEEM, HEH, WAW, YEH };
 
 const constexpr std::array<char_t, 14> shmasi_
     = { TEH, THEH, DAL, THAL, REH, ZAIN, SEEN, SHEEN, SAD, DAD, TAH, ZAH, LAM, NOON };
+
+namespace char_maps_detail {
+
+// A repeated character in one of the lists above is a mistake: it leaves another one out.
+template <typename List>
+constexpr bool all_distinct(const List& list) {
+  for (std::size_t i = 0; i < list.size(); ++i) {
+    for (std::size_t j = i + 1; j < list.size(); ++j) {
+      if (list[i] == list[j]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+}  // namespace char_maps_detail
+
+static_assert(char_maps_detail::all_distinct(alphabet_),
+              "alphabet_ has a repeated character");
+static_assert(char_maps_detail::all_distinct(tashkeel_list_),
+              "tashkeel_list_ has a repeated character");
+static_assert(char_maps_detail::all_distinct(small_list_),
+              "small_list_ has a repeated character");
+static_assert(char_maps_detail::all_distinct(arqam_),
+              "arqam_ has a repeated character");
+static_assert(char_maps_detail::all_distinct(qamari_),
+              "qamari_ has a repeated character");
+static_assert(char_maps_detail::all_distinct(shmasi_),
+              "shmasi_ has a repeated character");
 
 
 extern const std::map<char_t, std::string> chars_names_;

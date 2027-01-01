@@ -5,7 +5,7 @@
 #include <iostream>
 #include <random>
 
-#include "chars.h"
+#include "anltk/detail/chars.h"
 
 namespace anltk {
 
@@ -14,7 +14,9 @@ NoiseGenerator::NoiseGenerator() {
   gen.seed(seed);
 }
 
-bool _has_adjacent_ar_chars(const std::u32string& inp) {
+namespace {
+
+bool has_adjacent_ar_chars(const std::u32string& inp) {
   bool has_adjacent_ar_chars = false;
   for (size_t i = 1; i < inp.size(); ++i) {
     if (is_arabic_alpha(inp[i]) && is_arabic_alpha(inp[i - 1])) {
@@ -25,8 +27,8 @@ bool _has_adjacent_ar_chars(const std::u32string& inp) {
   return has_adjacent_ar_chars;
 }
 
-std::vector<size_t> _get_indices_if(const std::u32string& inp,
-                                    std::function<bool(char32_t)>&& f) {
+std::vector<size_t> get_indices_if(const std::u32string& inp,
+                                   std::function<bool(char32_t)>&& f) {
   std::vector<size_t> indices;
 
   for (size_t i = 0; i < inp.size(); i++) {
@@ -36,6 +38,8 @@ std::vector<size_t> _get_indices_if(const std::u32string& inp,
   }
   return indices;
 }
+
+}  // namespace
 std::string NoiseGenerator::swap_adjacent_chars(anltk::string_view_t input,
                                                 size_t n) {
   if (n == 0) {
@@ -48,7 +52,7 @@ std::string NoiseGenerator::swap_adjacent_chars(anltk::string_view_t input,
     return std::string(input.begin(), input.end());
   }
 
-  if (!_has_adjacent_ar_chars(inp)) {
+  if (!has_adjacent_ar_chars(inp)) {
     return std::string(input.begin(), input.end());
   }
 
@@ -72,7 +76,7 @@ std::string NoiseGenerator::insert_random_chars(anltk::string_view_t input,
   }
   std::u32string inp = anltk::to_32string(input);
 
-  std::vector<size_t> indices = _get_indices_if(inp, anltk::is_arabic_alpha);
+  std::vector<size_t> indices = get_indices_if(inp, anltk::is_arabic_alpha);
 
   std::shuffle(indices.begin(), indices.end(), this->gen);
 
@@ -111,7 +115,7 @@ std::string NoiseGenerator::remove_random_chars(anltk::string_view_t input,
   std::u32string inp = anltk::to_32string(input);
   size_t len = inp.size();
 
-  std::vector<size_t> indices = _get_indices_if(inp, anltk::is_arabic_alpha);
+  std::vector<size_t> indices = get_indices_if(inp, anltk::is_arabic_alpha);
 
   std::shuffle(indices.begin(), indices.end(), this->gen);
 
@@ -141,7 +145,7 @@ std::string NoiseGenerator::replace_random_chars(anltk::string_view_t input,
   std::u32string inp = anltk::to_32string(input);
   size_t len = inp.size();
 
-  std::vector<size_t> indices = _get_indices_if(inp, anltk::is_arabic_alpha);
+  std::vector<size_t> indices = get_indices_if(inp, anltk::is_arabic_alpha);
 
   std::shuffle(indices.begin(), indices.end(), this->gen);
 
@@ -170,7 +174,7 @@ std::string NoiseGenerator::join_random_words(string_view_t input, size_t n) {
   std::u32string inp = anltk::to_32string(input);
   size_t len = inp.size();
 
-  std::vector<size_t> indices = _get_indices_if(inp, detail::is_space);
+  std::vector<size_t> indices = get_indices_if(inp, detail::is_space);
 
   std::shuffle(indices.begin(), indices.end(), this->gen);
 

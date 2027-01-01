@@ -7,7 +7,8 @@ ANLTK is a C++20 library for Arabic text processing, with Python bindings. It is
 | Path | Contents |
 |---|---|
 | `anltk/include/anltk/` | Public C++ headers. `anltk.hpp` is the main API. |
-| `anltk/src/` | Library sources. `chars.h` and `rules.h` are private. |
+| `anltk/include/anltk/detail/` | Headers the library shares with the Python bindings: the character table, `chars.h`, `rules.h`. Installed, but not supported API. |
+| `anltk/src/` | Library sources. |
 | `anltk/tests/` | C++ tests (doctest). `consumer/` and `subproject/` test use of the library. |
 | `anltk/bin/`, `anltk/fuzz_test/` | The `corrupt` tool and the fuzz programs. Both are off by default. |
 | `python/anltk_module/` | Python package and pybind11 bindings. |
@@ -44,7 +45,7 @@ Speed is the reason this library exists. A Python function must not be slower th
 
 ## Add or change a text function
 
-A function that works on characters has its rule written once, in `anltk/src/rules.h`, or in `chars.h` for a simple character test. The C++ library and the bindings both use the rule. Do not repeat it in either.
+A function that works on characters has its rule written once, in `anltk/include/anltk/detail/rules.h`, or in `detail/chars.h` for a simple character test. The C++ library and the bindings both use the rule. Do not repeat it in either.
 
 | Kind | C++ library loop | Python loop (`fast.cpp`) |
 |---|---|---|
@@ -60,17 +61,21 @@ Change these files:
 1. `anltk/include/anltk/anltk.hpp`: declare the function.
 2. `anltk/src/`: write the rule, and implement the function with it.
 3. `python/anltk_module/anltk/pybind/fast.cpp`: bind it. Use `anltk_pybind.cpp` only for a class.
-4. `python/anltk_module/anltk/anltk.py`: import it from `anltk_pybind`.
-5. `python/anltk_module/anltk/anltk_pybind.pyi`: declare its types.
-6. `python/anltk_module/anltk/__init__.py`: export it.
-7. `anltk/tests/parity_cases.tsv`: add a case. The C++ and the Python tests both run it.
+4. `python/anltk_module/anltk/anltk_pybind.pyi`: declare its types.
+5. `python/anltk_module/anltk/__init__.py`: export it. That list is the one place a name becomes public; no other module in the package re-exports.
+6. `anltk/tests/parity_cases.tsv`: add a case. The C++ and the Python tests both run it.
+
+## Add a character
+
+The constants are `constexpr char_t` values in `anltk/include/anltk/char_maps.h`, written out one per line. `anltk_pybind.cpp` copies them into the `constants` submodule one by one, and `python/tests/test_constants.py` fails when the two lists disagree. Add a character to both files.
 
 ## C++
 
 - Format C++ with `clang-format` (Google style, see `.clang-format`). The `devenv` shell installs a commit hook that runs it.
 - If the hook changes a file, the commit stops. Stage the file again, then commit.
 - Only the layout follows the Google guide. Keep the existing `snake_case` names, because the public API uses them.
-- Do not give a code point to `std::isspace`. Use `anltk::detail::is_space` from `anltk/src/chars.h`.
+- Do not give a code point to `std::isspace`. Use `anltk::detail::is_space` from `anltk/include/anltk/detail/chars.h`.
+- `anltk::detail` is the layer the library shares with the Python bindings. A public header keeps its own helpers in a namespace of its own.
 - A `string_view` does not own its text. In the bindings, keep the owner alive until the call ends.
 
 ## Tests

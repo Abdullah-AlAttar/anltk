@@ -162,3 +162,6 @@ devenv.local.nix
 .pre-commit-config.yaml
 build-*/
 .superpowers/
+
+# OpenSpec: the UI keeps its theme and editor choice per clone
+openspec/.openspecui.json

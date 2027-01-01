@@ -137,3 +137,60 @@ def test_invalid(number, kwargs):
 def test_float_is_refused():
     with pytest.raises(TypeError):
         anltk.tafqit(3.14)
+
+
+def test_options_are_independent_values():
+    first, second = anltk.TafqitOptions(), anltk.TafqitOptions()
+    first.subjects.append("كتاب")
+    assert second.subjects == []
+    assert anltk.TafqitOptions(subjects=BOOK).subjects == BOOK
+
+
+def test_use_legal_form_changes_nothing():
+    assert tafqit(1234, use_legal_form=True) == tafqit(1234)
+
+
+def test_another_type_is_not_options():
+    with pytest.raises(AttributeError):
+        anltk.tafqit(3, object())
+
+
+def test_an_object_with_the_fields_is_options():
+    class Odd:
+        is_feminine = True
+        use_comma = False
+        split_hundred = False
+        use_miah = False
+        use_billion = False
+        has_followup_text = False
+        is_accusative = False
+        subjects = []
+        use_legal_form = False
+        is_genitive = False
+        is_ordinal = False
+        use_point = False
+
+    assert anltk.tafqit(3, Odd()) == anltk.tafqit(3, anltk.TafqitOptions(is_feminine=True))
+
+
+# The fields of anltk::TafqitOptions in anltk/include/anltk/anltk.hpp, in their order.
+OPTIONS = {"is_feminine": True, "use_comma": True, "split_hundred": True,
+           "use_miah": True, "use_billion": True, "has_followup_text": True,
+           "is_accusative": True, "subjects": BOOK, "use_legal_form": True,
+           "is_genitive": True, "is_ordinal": True, "use_point": True}
+
+
+@pytest.mark.parametrize("name, value", OPTIONS.items())
+def test_every_option_is_set_and_read_back(name, value):
+    assert getattr(anltk.TafqitOptions(**{name: value}), name) == value
+
+
+def test_the_options_are_the_fields_of_the_cpp_struct():
+    options = anltk.TafqitOptions()
+    assert {name for name in dir(options) if not name.startswith("_")} == set(OPTIONS)
+
+
+def test_the_options_can_be_given_in_field_order():
+    assert anltk.TafqitOptions(True).is_feminine is True
+    assert anltk.TafqitOptions(False, True, False, False, False, False, False,
+                               BOOK).subjects == BOOK

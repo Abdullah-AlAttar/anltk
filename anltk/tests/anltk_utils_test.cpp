@@ -119,4 +119,9 @@ TEST_CASE("Shamsi & Qamari") {
     REQUIRE(anltk::is_qamari(U'ش') == false);
     REQUIRE(anltk::is_qamari(U'و') == true);
   }
+  // The moon-letter list had HAH twice and no HEH, so this was false.
+  SUBCASE("Heh is a moon letter") {
+    REQUIRE(anltk::is_qamari(U'ه') == true);
+    REQUIRE(anltk::is_shamsi(U'ه') == false);
+  }
 }

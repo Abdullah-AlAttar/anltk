@@ -5,11 +5,13 @@
 // library reads UTF-8 and the bindings read the buffer of a str, so a loop here takes a `next`
 // argument, which reads the character at `it` and moves `it` past it.
 //
+// Internal, like chars.h beside it: installed for the bindings, not supported API.
+//
 // The rules are lambdas, so that each loop that takes one is compiled for it and can inline it.
 
 #include <cstddef>
 
-#include "chars.h"
+#include "anltk/detail/chars.h"
 #include "utf8.h"
 
 namespace anltk::rules {

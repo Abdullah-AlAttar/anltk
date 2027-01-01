@@ -10,6 +10,8 @@
 #include "anltk/anltk.hpp"
 
 // Shared by the library and the Python bindings, and inline so that loops over them are fast.
+// This is internal: it installs with the headers so the bindings can reach it, but it is not
+// supported API and may change at any time.
 namespace anltk::detail {
 
 // The Unicode White_Space property. std::isspace only understands one byte.

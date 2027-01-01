@@ -17,254 +17,17 @@
 #include <vector>
 
 #include "anltk/anltk.hpp"
-#include "chars.h"
-#include "rules.h"
+#include "anltk/detail/chars.h"
+#include "anltk/detail/rules.h"
+#include "fast_util.h"
 
 namespace {
 
 using anltk::char_t;
 namespace detail = anltk::detail;
 namespace rules = anltk::rules;
-
-// Owns one reference.
-struct Ref {
-  PyObject* ptr = nullptr;
-
-  Ref() = default;
-  explicit Ref(PyObject* object) : ptr(object) {}
-  Ref(Ref&& other) noexcept : ptr(std::exchange(other.ptr, nullptr)) {}
-  Ref& operator=(Ref&& other) noexcept {
-    std::swap(ptr, other.ptr);
-    return *this;
-  }
-  ~Ref() { Py_XDECREF(ptr); }
-
-  explicit operator bool() const { return ptr != nullptr; }
-  PyObject* release() { return std::exchange(ptr, nullptr); }
-};
-
-// Matches the arguments of a call to `names`, as a Python signature does. The slot of an
-// optional argument that was not given stays null.
-template <std::size_t N>
-bool parse_args(const char* function, const char* const (&names)[N],
-                std::size_t required, PyObject* const* args, Py_ssize_t nargs,
-                PyObject* kwnames, PyObject* (&values)[N]) {
-  if (nargs > static_cast<Py_ssize_t>(N)) {
-    PyErr_Format(PyExc_TypeError,
-                 "%s() takes at most %zu arguments (%zd given)", function, N,
-                 nargs);
-    return false;
-  }
-  std::copy_n(args, nargs, values);
-
-  const Py_ssize_t keywords =
-      kwnames == nullptr ? 0 : PyTuple_GET_SIZE(kwnames);
-  for (Py_ssize_t i = 0; i < keywords; ++i) {
-    PyObject* name = PyTuple_GET_ITEM(kwnames, i);
-    std::size_t slot = 0;
-    while (slot < N &&
-           PyUnicode_CompareWithASCIIString(name, names[slot]) != 0) {
-      ++slot;
-    }
-    if (slot == N || values[slot] != nullptr) {
-      PyErr_Format(PyExc_TypeError,
-                   slot == N ? "%s() got an unexpected keyword argument %R"
-                             : "%s() got multiple values for argument %R",
-                   function, name);
-      return false;
-    }
-    values[slot] = args[nargs + i];
-  }
-
-  for (std::size_t i = 0; i < required; ++i) {
-    if (values[i] == nullptr) {
-      PyErr_Format(PyExc_TypeError, "%s() missing required argument '%s'",
-                   function, names[i]);
-      return false;
-    }
-  }
-  return true;
-}
-
-// The argument as a str. bytes and bytearray are read as UTF-8.
-Ref as_str(PyObject* object) {
-  if (PyUnicode_Check(object)) {
-    // A str of a subclass is copied to a plain str.
-    return Ref(PyUnicode_FromObject(object));
-  }
-  if (PyBytes_Check(object)) {
-    return Ref(PyUnicode_DecodeUTF8(PyBytes_AS_STRING(object),
-                                    PyBytes_GET_SIZE(object), nullptr));
-  }
-  if (PyByteArray_Check(object)) {
-    return Ref(PyUnicode_DecodeUTF8(PyByteArray_AS_STRING(object),
-                                    PyByteArray_GET_SIZE(object), nullptr));
-  }
-  PyErr_Format(PyExc_TypeError, "expected str, not %.100s",
-               Py_TYPE(object)->tp_name);
-  return Ref();
-}
-
-bool read_chars(PyObject* object, std::u32string& chars) {
-  const Ref str = as_str(object);
-  if (!str) {
-    return false;
-  }
-  chars.resize(PyUnicode_GET_LENGTH(str.ptr));
-  for (std::size_t i = 0; i < chars.size(); ++i) {
-    chars[i] = PyUnicode_READ_CHAR(str.ptr, i);
-  }
-  return true;
-}
-
-bool read_char(PyObject* object, char_t& c) {
-  const Ref str = as_str(object);
-  if (!str) {
-    return false;
-  }
-  const Py_ssize_t size = PyUnicode_GET_LENGTH(str.ptr);
-  if (size != 1) {
-    PyErr_SetString(
-        PyExc_ValueError,
-        size == 0 ? "Cannot convert empty string to a character"
-                  : "Expected a character, but multi-character string found");
-    return false;
-  }
-  c = PyUnicode_READ_CHAR(str.ptr, 0);
-  return true;
-}
-
-// Calls f with the characters of `str`, which are Py_UCS1, Py_UCS2 or Py_UCS4.
-template <typename F>
-PyObject* with_chars(PyObject* str, F&& f) {
-  const void* data = PyUnicode_DATA(str);
-  const Py_ssize_t size = PyUnicode_GET_LENGTH(str);
-  switch (PyUnicode_KIND(str)) {
-    case PyUnicode_1BYTE_KIND:
-      return f(static_cast<const Py_UCS1*>(data), size);
-    case PyUnicode_2BYTE_KIND:
-      return f(static_cast<const Py_UCS2*>(data), size);
-    default:
-      return f(static_cast<const Py_UCS4*>(data), size);
-  }
-}
-
-// The first index that matches, or size. It tests a block at a time, which the compiler
-// can vectorize.
-template <typename Match>
-Py_ssize_t find_first(Py_ssize_t size, Match match) {
-  constexpr Py_ssize_t kBlock = 32;
-  Py_ssize_t i = 0;
-  for (; i + kBlock <= size; i += kBlock) {
-    unsigned found = 0;
-    for (Py_ssize_t j = 0; j < kBlock; ++j) {
-      found |= match(i + j);
-    }
-    if (found) {
-      break;
-    }
-  }
-  while (i < size && !match(i)) {
-    ++i;
-  }
-  return i;
-}
-
-// Space for a result. A short one stays on the stack.
-template <typename CharT>
-class Buffer {
- public:
-  explicit Buffer(Py_ssize_t size)
-      : heap_(size > kStack ? new CharT[size] : nullptr) {}
-
-  CharT* data() { return heap_ ? heap_.get() : stack_.data(); }
-
- private:
-  static constexpr Py_ssize_t kStack = 512;
-  std::array<CharT, kStack> stack_;
-  std::unique_ptr<CharT[]> heap_;
-};
-
-// The kind of a str is the size of its characters. CPython narrows the result if it can.
-template <typename CharT>
-PyObject* new_str(const CharT* data, Py_ssize_t size) {
-  return PyUnicode_FromKindAndData(sizeof(CharT), data, size);
-}
-
-// `str` without the characters that `erase` accepts, or `str` itself if there are none.
-template <typename CharT, typename Erase>
-PyObject* erase_chars(PyObject* str, const CharT* data, Py_ssize_t size,
-                      Erase erase) {
-  Py_ssize_t i = find_first(size, [&](Py_ssize_t j) { return erase(data[j]); });
-  if (i == size) {
-    return Py_NewRef(str);
-  }
-  Buffer<CharT> buffer(size);
-  CharT* out = buffer.data();
-  std::copy_n(data, i, out);
-  Py_ssize_t length = i;
-  for (; i < size; ++i) {
-    out[length] = data[i];
-    length += !erase(data[i]);
-  }
-  return new_str(out, length);
-}
-
-// `str` with the character at each index i replaced by at(i), or `str` itself if none changes.
-// Out must be wide enough for every value of at(i).
-template <typename Out, typename CharT, typename At>
-PyObject* map_chars(PyObject* str, const CharT* data, Py_ssize_t size, At at) {
-  Py_ssize_t i = find_first(size, [&](Py_ssize_t j) {
-    return at(j) != static_cast<char_t>(data[j]);
-  });
-  if (i == size) {
-    return Py_NewRef(str);
-  }
-  Buffer<Out> buffer(size);
-  Out* out = buffer.data();
-  std::copy_n(data, i, out);
-  for (; i < size; ++i) {
-    out[i] = static_cast<Out>(at(i));
-  }
-  return new_str(out, size);
-}
-
-// Where each part of a split starts and ends.
-using Slices = std::vector<std::pair<Py_ssize_t, Py_ssize_t>>;
-
-// The parts are collected first, so that the list is made with its final size.
-PyObject* list_of_slices(PyObject* str, const Slices& slices) {
-  Ref result(PyList_New(slices.size()));
-  if (!result) {
-    return nullptr;
-  }
-  for (std::size_t i = 0; i < slices.size(); ++i) {
-    PyObject* part =
-        PyUnicode_Substring(str, slices[i].first, slices[i].second);
-    if (part == nullptr) {
-      return nullptr;
-    }
-    PyList_SET_ITEM(result.ptr, i, part);
-  }
-  return result.release();
-}
-
-// Parses (text) and calls f(str, characters, size).
-template <typename F>
-PyObject* text_function(const char* name, PyObject* const* args,
-                        Py_ssize_t nargs, PyObject* kwnames, F&& f) {
-  PyObject* values[1] = {};
-  if (!parse_args(name, {"text"}, 1, args, nargs, kwnames, values)) {
-    return nullptr;
-  }
-  const Ref text = as_str(values[0]);
-  if (!text) {
-    return nullptr;
-  }
-  return with_chars(text.ptr, [&](const auto* data, Py_ssize_t size) {
-    return f(text.ptr, data, size);
-  });
-}
+// The CPython pieces of fast_util.h.
+using namespace anltk::pybind;
 
 template <typename Erase>
 PyObject* remove_function(const char* name, PyObject* const* args,
@@ -633,9 +396,6 @@ Ref char_str(Py_UCS4 c) {
   return Ref(Py_XNewRef(cached));
 }
 
-// Thrown when a call into Python fails, to leave the loop. The Python error is already set.
-struct PythonError {};
-
 // Calls func with characters as str arguments and returns its truth.
 template <std::size_t N>
 bool call_with(PyObject* func, const char_t (&chars)[N]) {
@@ -790,43 +550,52 @@ PyObject* is_qamari(PyObject* const* args, Py_ssize_t nargs,
   return char_function("is_qamari", args, nargs, kwnames, anltk::is_qamari);
 }
 
-constexpr std::pair<const char*, bool anltk::TafqitOptions::*> kFlags[] = {
-    {"is_feminine", &anltk::TafqitOptions::is_feminine},
-    {"use_comma", &anltk::TafqitOptions::use_comma},
-    {"split_hundred", &anltk::TafqitOptions::split_hundred},
-    {"use_miah", &anltk::TafqitOptions::use_miah},
-    {"use_billion", &anltk::TafqitOptions::use_billion},
-    {"has_followup_text", &anltk::TafqitOptions::has_followup_text},
-    {"is_accusative", &anltk::TafqitOptions::is_accusative},
-    {"use_legal_form", &anltk::TafqitOptions::use_legal_form},
-    {"is_genitive", &anltk::TafqitOptions::is_genitive},
-    {"is_ordinal", &anltk::TafqitOptions::is_ordinal},
-    {"use_point", &anltk::TafqitOptions::use_point},
-};
-
 // Set when the module is loaded. Importing on first use, inside a static initializer, could
 // deadlock: the import may release the GIL while another thread waits for the initializer.
-PyObject* flag_names[std::size(kFlags)] = {};
-PyObject* subjects_name = nullptr;
 PyObject* decimal_type = nullptr;
 
+// Interned once when the module loads. Looking a field up by a C string makes a str for every
+// field of every call, which measured slower than the rest of a tafqit call.
+PyObject* is_feminine_name = nullptr;
+PyObject* use_comma_name = nullptr;
+PyObject* split_hundred_name = nullptr;
+PyObject* use_miah_name = nullptr;
+PyObject* use_billion_name = nullptr;
+PyObject* has_followup_text_name = nullptr;
+PyObject* is_accusative_name = nullptr;
+PyObject* subjects_name = nullptr;
+PyObject* use_legal_form_name = nullptr;
+PyObject* is_genitive_name = nullptr;
+PyObject* is_ordinal_name = nullptr;
+PyObject* use_point_name = nullptr;
+
+bool intern_name(PyObject*& slot, const char* name) {
+  slot = PyUnicode_InternFromString(name);
+  return slot != nullptr;
+}
+
 bool load_tafqit_objects() {
-  for (std::size_t i = 0; i < std::size(kFlags); ++i) {
-    flag_names[i] = PyUnicode_InternFromString(kFlags[i].first);
-    if (flag_names[i] == nullptr) {
-      return false;
-    }
-  }
-  subjects_name = PyUnicode_InternFromString("subjects");
   const Ref decimal(PyImport_ImportModule("decimal"));
-  if (subjects_name == nullptr || !decimal) {
+  if (!decimal) {
     return false;
   }
   decimal_type = PyObject_GetAttrString(decimal.ptr, "Decimal");
-  return decimal_type != nullptr;
+  return decimal_type != nullptr &&
+         intern_name(is_feminine_name, "is_feminine") &&
+         intern_name(use_comma_name, "use_comma") &&
+         intern_name(split_hundred_name, "split_hundred") &&
+         intern_name(use_miah_name, "use_miah") &&
+         intern_name(use_billion_name, "use_billion") &&
+         intern_name(has_followup_text_name, "has_followup_text") &&
+         intern_name(is_accusative_name, "is_accusative") &&
+         intern_name(subjects_name, "subjects") &&
+         intern_name(use_legal_form_name, "use_legal_form") &&
+         intern_name(is_genitive_name, "is_genitive") &&
+         intern_name(is_ordinal_name, "is_ordinal") &&
+         intern_name(use_point_name, "use_point");
 }
 
-// The attribute `name` of the options as a flag. The same values are accepted as for a C++ bool.
+// Reads the attribute `name` of the options as a bool. None counts as false.
 bool read_flag(PyObject* options, PyObject* name, bool& flag) {
   const Ref value(PyObject_GetAttr(options, name));
   if (!value) {
@@ -844,49 +613,52 @@ bool read_flag(PyObject* options, PyObject* name, bool& flag) {
   return truth >= 0;
 }
 
-bool append_utf8(PyObject* object, std::vector<std::string>& strings) {
-  const Ref str = as_str(object);
-  if (!str) {
+// Reads the counted nouns. Any sequence of str will do, but a str is not a list of nouns.
+bool read_subjects(PyObject* options, std::vector<std::string>& subjects) {
+  const Ref value(PyObject_GetAttr(options, subjects_name));
+  if (!value) {
     return false;
   }
-  Py_ssize_t size = 0;
-  const char* utf8 = PyUnicode_AsUTF8AndSize(str.ptr, &size);
-  if (utf8 == nullptr) {
-    return false;
-  }
-  strings.emplace_back(utf8, size);
-  return true;
-}
-
-// Reads an anltk.TafqitOptions, which is a plain Python class.
-bool read_options(PyObject* object, anltk::TafqitOptions& options) {
-  for (std::size_t i = 0; i < std::size(kFlags); ++i) {
-    if (!read_flag(object, flag_names[i], options.*kFlags[i].second)) {
-      return false;
-    }
-  }
-
-  const Ref subjects(PyObject_GetAttr(object, subjects_name));
-  if (!subjects) {
-    return false;
-  }
-  // A str is a sequence too, but it is not a list of nouns.
-  if (PyUnicode_Check(subjects.ptr)) {
+  if (PyUnicode_Check(value.ptr)) {
     PyErr_SetString(PyExc_TypeError, "subjects must be a list of str");
     return false;
   }
-  const Ref items(
-      PySequence_Fast(subjects.ptr, "subjects must be a list of str"));
+  const Ref items(PySequence_Fast(value.ptr, "subjects must be a list of str"));
   if (!items) {
     return false;
   }
   for (Py_ssize_t i = 0; i < PySequence_Fast_GET_SIZE(items.ptr); ++i) {
-    if (!append_utf8(PySequence_Fast_GET_ITEM(items.ptr, i),
-                     options.subjects)) {
+    const Ref str = as_str(PySequence_Fast_GET_ITEM(items.ptr, i));
+    if (!str) {
       return false;
     }
+    Py_ssize_t size = 0;
+    const char* utf8 = PyUnicode_AsUTF8AndSize(str.ptr, &size);
+    if (utf8 == nullptr) {
+      return false;
+    }
+    subjects.emplace_back(utf8, static_cast<std::size_t>(size));
   }
   return true;
+}
+
+// Reads anltk.TafqitOptions, the plain class of tafqit_options.py, by its field names.
+bool read_tafqit_options(PyObject* object, anltk::TafqitOptions& options) {
+  if (object == nullptr || object == Py_None) {
+    return true;
+  }
+  return read_flag(object, is_feminine_name, options.is_feminine) &&
+         read_flag(object, use_comma_name, options.use_comma) &&
+         read_flag(object, split_hundred_name, options.split_hundred) &&
+         read_flag(object, use_miah_name, options.use_miah) &&
+         read_flag(object, use_billion_name, options.use_billion) &&
+         read_flag(object, has_followup_text_name, options.has_followup_text) &&
+         read_flag(object, is_accusative_name, options.is_accusative) &&
+         read_flag(object, use_legal_form_name, options.use_legal_form) &&
+         read_flag(object, is_genitive_name, options.is_genitive) &&
+         read_flag(object, is_ordinal_name, options.is_ordinal) &&
+         read_flag(object, use_point_name, options.use_point) &&
+         read_subjects(object, options.subjects);
 }
 
 PyObject* from_utf8(const std::string& text) {
@@ -900,8 +672,7 @@ PyObject* tafqit(PyObject* const* args, Py_ssize_t nargs, PyObject* kwnames) {
   }
   PyObject* num = values[0];
   anltk::TafqitOptions options;
-  if (values[1] != nullptr && values[1] != Py_None &&
-      !read_options(values[1], options)) {
+  if (!read_tafqit_options(values[1], options)) {
     return nullptr;
   }
 
@@ -949,25 +720,6 @@ PyObject* tafqit(PyObject* const* args, Py_ssize_t nargs, PyObject* kwnames) {
   return from_utf8(
       anltk::tafqit(anltk::string_view_t(utf8, static_cast<std::size_t>(size)),
                     std::move(options)));
-}
-
-// C++ exceptions must not reach the interpreter.
-template <PyObject* (*Function)(PyObject* const*, Py_ssize_t, PyObject*)>
-PyObject* guard(PyObject*, PyObject* const* args, Py_ssize_t nargs,
-                PyObject* kwnames) noexcept {
-  try {
-    return Function(args, nargs, kwnames);
-  } catch (const PythonError&) {
-    return nullptr;
-  } catch (const std::bad_alloc&) {
-    return PyErr_NoMemory();
-  } catch (const std::invalid_argument& error) {
-    PyErr_SetString(PyExc_ValueError, error.what());
-    return nullptr;
-  } catch (const std::exception& error) {
-    PyErr_SetString(PyExc_RuntimeError, error.what());
-    return nullptr;
-  }
 }
 
 constexpr const char* kTafqitDoc =

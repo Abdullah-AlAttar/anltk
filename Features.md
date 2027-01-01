@@ -297,6 +297,16 @@ anltk.is_shamsi('ش')
 # True
 ```
 
+`is_valid_kalima(word)` checks a whole word instead of one character: Arabic letters and diacritics only, with no tatweel, no space, no doubled shadda, no three diacritics in a row, and teh marbuta and alef maqsura only at the end.
+
+```python
+anltk.is_valid_kalima('مُحَمَّد')
+# True
+
+anltk.is_valid_kalima('كتاب جديد')
+# False
+```
+
 ## Noise for training data
 
 `NoiseGenerator` damages text in controlled ways, for example to train a spelling corrector. The character methods change only Arabic letters. Each method takes the text and `n`, the number of changes (default 1).

@@ -1,7 +1,7 @@
 #include <algorithm>
 
 #include "anltk/anltk.hpp"
-#include "chars.h"
+#include "anltk/detail/chars.h"
 #include "utf8.h"
 
 namespace anltk {

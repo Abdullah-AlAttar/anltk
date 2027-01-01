@@ -1,8 +1,10 @@
 from . import constants
+from .tafqit_options import TafqitOptions
 from .version import __version__
-from .anltk import \
+# The one list of what the package makes public. The extension module holds the functions; this
+# root decides which of them a caller sees.
+from .anltk_pybind import \
     AR2BW, BW2AR, AR2SBW, SBW2AR, \
-    TafqitOptions, \
     tafqit, \
     transliterate, \
     tokenize_words, \
@@ -12,6 +14,7 @@ from .anltk import \
     is_indic_digit, \
     is_shamsi, \
     is_qamari, \
+    is_valid_kalima, \
     remove_tashkeel, \
     remove_small, \
     remove_non_alpha, \
@@ -23,9 +26,9 @@ from .anltk import \
     duplicate_shadda_letter, \
     remove_if, \
     replace, \
-    replace_str , \
+    replace_str, \
     split, \
-    fold_white_spaces ,\
+    fold_white_spaces, \
     fold_if, \
     replace_if, \
     normalize_to_heh, \

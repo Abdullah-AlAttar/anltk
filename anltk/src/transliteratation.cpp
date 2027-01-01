@@ -1,7 +1,7 @@
 #include <iostream>
 
 #include "anltk/anltk.hpp"
-#include "chars.h"
+#include "anltk/detail/chars.h"
 #include "utf8.h"
 namespace anltk {
 string_t transliterate(string_view_t input, CharMapping mapping) {

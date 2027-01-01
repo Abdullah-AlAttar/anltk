@@ -4,7 +4,7 @@
 #include "anltk/anltk.hpp"
 #include "anltk/anltk_algorithm.h"
 #include "anltk/anltk_string_utils.h"
-#include "rules.h"
+#include "anltk/detail/rules.h"
 
 namespace anltk {
 
@@ -157,6 +157,8 @@ std::string replace_if(string_view_t input,
                   [&](char_t c, auto) { return func(c) ? replacement : c; });
 }
 
+namespace {
+
 std::vector<char_t> to_vec(string_view_t input) {
   std::vector<char_t> result;
   auto start = input.begin();
@@ -167,8 +169,6 @@ std::vector<char_t> to_vec(string_view_t input) {
 
   return result;
 }
-
-namespace {
 
 template <typename IsDelimiter>
 vector_t<string_t> split_utf8(string_view_t input, IsDelimiter is_delimiter,
@@ -183,12 +183,6 @@ vector_t<string_t> split_utf8(string_view_t input, IsDelimiter is_delimiter,
 
 }  // namespace
 
-vector_t<string_t> split(string_view_t input, char_t delimeter,
-                         bool keep_delimeters) {
-  return split_utf8(
-      input, [=](char_t c) { return c == delimeter; }, keep_delimeters);
-}
-
 vector_t<string_t> split(string_view_t input, string_view_t delimeters,
                          bool keep_delimeters) {
   const std::vector<char_t> delims = to_vec(delimeters);
@@ -201,6 +195,8 @@ vector_t<string_t> split(string_view_t input, string_view_t delimeters,
       keep_delimeters);
 }
 
+namespace {
+
 void split_on_impl(string_view_t input, const std::vector<char_t>& delims,
                    int max_word_per_line, size_t idx,
                    vector_t<std::string>& output) {
@@ -208,43 +204,50 @@ void split_on_impl(string_view_t input, const std::vector<char_t>& delims,
     int counter = 0;
     size_t prev = 0;
     for (size_t i = 0; i < input.size(); ++i) {
-      if (detail::is_ascii_space(input[i])) {
+      if (string_utils_detail::is_ascii_space(input[i])) {
         counter++;
       }
       if (counter == max_word_per_line) {
         output.emplace_back(input.substr(
-            detail::is_ascii_space(input[prev]) ? prev + 1 : prev, i - prev));
+            string_utils_detail::is_ascii_space(input[prev]) ? prev + 1 : prev,
+            i - prev));
         counter = 0;
         prev = i;
       }
     }
     if (prev != input.size() - 1) {
-      output.emplace_back(
-          input.substr(detail::is_ascii_space(input[prev]) ? prev + 1 : prev,
-                       input.size() - prev));
+      output.emplace_back(input.substr(
+          string_utils_detail::is_ascii_space(input[prev]) ? prev + 1 : prev,
+          input.size() - prev));
     }
     return;
   }
 
-  std::vector<std::string> lines = anltk::split(input, delims[idx], true);
+  std::vector<std::string> lines =
+      split_utf8(input, [&](char_t c) { return c == delims[idx]; }, true);
   for (auto&& line : lines) {
     if (line.empty() ||
-        std::all_of(line.begin(), line.end(), detail::is_ascii_space<char>)) {
+        std::all_of(line.begin(), line.end(),
+                    string_utils_detail::is_ascii_space<char>)) {
       continue;
     }
-    auto start =
-        detail::is_ascii_space(line.front()) ? line.begin() + 1 : line.begin();
-    auto end =
-        detail::is_ascii_space(line.back()) ? line.end() - 1 : line.end();
+    auto start = string_utils_detail::is_ascii_space(line.front())
+                     ? line.begin() + 1
+                     : line.begin();
+    auto end = string_utils_detail::is_ascii_space(line.back()) ? line.end() - 1
+                                                                : line.end();
 
     if (std::count(start, end, ' ') > max_word_per_line) {
       split_on_impl(line, delims, max_word_per_line, idx + 1, output);
     } else {
-      output.emplace_back(detail::is_ascii_space(line.front()) ? line.substr(1)
-                                                               : line);
+      output.emplace_back(string_utils_detail::is_ascii_space(line.front())
+                              ? line.substr(1)
+                              : line);
     }
   }
 }
+
+}  // namespace
 
 vector_t<std::string> split_on(string_view_t input, string_view_t delimeters,
                                int max_word_per_line) {

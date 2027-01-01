@@ -1,6 +1,6 @@
 #include <anltk/anltk.hpp>
 
-#include "rules.h"
+#include "anltk/detail/rules.h"
 
 namespace anltk {
 
