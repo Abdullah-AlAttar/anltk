@@ -6,48 +6,7 @@
 
 # ANLTK: Arabic Natural Language Toolkit
 
-**ANLTK processes Arabic text in C++, and speed is the reason it exists.** In the benchmarks below it is 1.6 to 62 times faster than PyArabic, CAMeL Tools and plain Python. It cleans and normalizes text, splits it into words, transliterates to and from Buckwalter, writes numbers in Arabic words, and adds noise to text for training data.
-
-## Speed
-
-Seconds to process the same input, one line or number per call. Lower is better.
-
-| Operation | ANLTK | PyArabic | CAMeL Tools | Plain Python | ANLTK is faster than the next best by |
-|---|---:|---:|---:|---:|---:|
-| Remove diacritics | **0.021** | 0.316 | 0.530 | 0.544 (`str.translate`) | 15x |
-| Remove tatweel | **0.014** | 0.022 | | 0.022 (`str.replace`) | 1.6x |
-| Arabic to Buckwalter | **0.033** | 1.737 | 1.669 | 0.711 (`str.translate`) | 22x |
-| Split into words | **0.116** | 1.690 | 7.234 | 0.436 (`re.findall`) | 3.7x |
-| Numbers to words | **0.011** | 0.069 | | | 6.4x |
-
-- **Input:** 100,000 lines (1.5 million words, 12 million characters) made by shuffling the words of a few sample sentences, and 20,000 random numbers below one billion.
-- **Setup:** AMD Ryzen 9 3900X, Python 3.14, ANLTK 1.2.1, PyArabic 0.6.15, CAMeL Tools 1.6.0. Each time is the best of five runs, and each run gets new string objects.
-- **Same output:** in every text row, all libraries returned identical results on this input.
-- **Splitting words:** the libraries can differ on other text. ANLTK splits a word at the superscript alef `ٰ` and the alef wasla `ٱ`.
-- **Numbers to words:** this row compares speed only, because the wording differs for 97% of the numbers. For 1934, ANLTK writes `ألف وتسعمائة وأربعة وثلاثون` and PyArabic writes `ألف و تسعمئة و أربع و ثلاثون`.
-
-ANLTK is fast because its functions work directly on the memory of the Python string, without converting it to UTF-8 and back. A call that changes nothing returns the string it was given.
-
-To get that speed, pass whole strings to ANLTK:
-
-- `remove_if`, `replace_if`, `fold_if` and `tokenize_if` call your Python function for every character. On a line of about 110 characters, `remove_if` takes about 8 µs and `remove_tashkeel` about 0.2 µs.
-- `split` and a `replace_str` with one key are not faster than `str.split` and `str.replace`.
-- A check such as `is_tashkeel(c)` costs one Python call for each character. It is not faster than `c in some_string`.
-
-To run the benchmarks on your machine, on the generated input or on your own UTF-8 text file:
-
-```bash
-pip install anltk pyarabic
-python benchmarks/bench.py
-python benchmarks/bench.py --corpus your_text.txt
-```
-
-The script also measures CAMeL Tools if it is installed. Only its text utilities are needed, so you can skip its large dependencies:
-
-```bash
-pip install --no-deps camel-tools
-pip install numpy pyrsistent cachetools six emoji regex
-```
+ANLTK is a C++20 library for Arabic text processing, with Python bindings. It cleans and normalizes text, splits it into words, transliterates to and from Buckwalter, writes numbers in Arabic words (تفقيط), and adds noise to text for training data. It is on PyPI as `anltk`.
 
 ## Install
 
@@ -94,6 +53,43 @@ anltk.tafqit(121, anltk.TafqitOptions(is_ordinal=True))
 | Noise for training data | `NoiseGenerator` |
 
 [Features.md](Features.md) describes each function with examples.
+
+## Performance
+
+ANLTK reads the memory of a Python `str` directly, so it never converts the text to UTF-8 and back. A call that changes nothing returns the string it was given.
+
+Seconds to process the same input, one line or number per call. Lower is better.
+
+| Operation | ANLTK | PyArabic | CAMeL Tools | Plain Python |
+|---|---:|---:|---:|---:|
+| Remove diacritics | 0.021 | 0.316 | 0.530 | 0.544 (`str.translate`) |
+| Remove tatweel | 0.014 | 0.022 | | 0.022 (`str.replace`) |
+| Arabic to Buckwalter | 0.033 | 1.737 | 1.669 | 0.711 (`str.translate`) |
+| Split into words | 0.116 | 1.690 | 7.234 | 0.436 (`re.findall`) |
+| Numbers to words | 0.011 | 0.069 | | |
+
+- **Input:** 100,000 lines (1.5 million words, 12 million characters) made by shuffling the words of a few sample sentences, and 20,000 random numbers below one billion.
+- **Setup:** AMD Ryzen 9 3900X, Python 3.14, ANLTK 1.2.1, PyArabic 0.6.15, CAMeL Tools 1.6.0. Each time is the best of five runs, and each run gets new string objects.
+- **Same output:** in every text row, all libraries returned identical results on this input.
+- **Splitting words:** the libraries can differ on other text. ANLTK splits a word at the superscript alef `ٰ` and the alef wasla `ٱ`.
+- **Numbers to words:** this row compares speed only, because the wording differs for 97% of the numbers. For 1934, ANLTK writes `ألف وتسعمائة وأربعة وثلاثون` and PyArabic writes `ألف و تسعمئة و أربع و ثلاثون`.
+
+For per-character work, use a function that takes the whole string. `remove_if`, `replace_if`, `fold_if` and `tokenize_if` call your Python function once per character: on a line of about 110 characters, `remove_if` takes about 8 µs and `remove_tashkeel` about 0.2 µs. `split` and a `replace_str` with one key are not faster than `str.split` and `str.replace`. A check such as `is_tashkeel(c)` costs one Python call per character, so it is not faster than `c in some_string`.
+
+`benchmarks/bench.py` times each function against the fastest Python built-in that does the same work, and against PyArabic and CAMeL Tools when they are installed. Run it on generated input or on your own UTF-8 text file:
+
+```bash
+pip install anltk pyarabic
+python benchmarks/bench.py
+python benchmarks/bench.py --corpus your_text.txt
+```
+
+Only the text utilities of CAMeL Tools are measured, so its large dependencies can be skipped:
+
+```bash
+pip install --no-deps camel-tools
+pip install numpy pyrsistent cachetools six emoji regex
+```
 
 ## Use from C++
 
